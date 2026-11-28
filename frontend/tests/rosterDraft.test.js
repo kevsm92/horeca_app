@@ -77,3 +77,16 @@ test('successful synthetic draft creation closes the editor and navigates to its
  assert.match(source,/chooseDate\(input\.date\);setView\('grid'\)/);
  assert.match(source,/Nothing was published\./);
 });
+
+test('agenda offers keyboard-operable week-day selection with today and selected-date distinction',async()=>{
+ const {readFileSync}=await import('node:fs');
+ const {fileURLToPath}=await import('node:url');
+ const source=readFileSync(fileURLToPath(new URL('../src/WeeklySchedule.jsx',import.meta.url)),'utf8');
+ const css=readFileSync(fileURLToPath(new URL('../src/weeklySchedule.css',import.meta.url)),'utf8');
+ assert.match(source,/view==='agenda' && <nav className="roster-agenda-days" aria-label="Choose agenda day"/);
+ assert.match(source,/days\.map\(day=><button key=\{day\.key\} type="button" aria-current=\{day\.key===selectedDate\?'date':undefined\}/);
+ assert.match(source,/onClick=\{\(\)=>chooseDate\(day\.key\)\}/);
+ assert.match(source,/day\.key===today&&<span className="roster-agenda-today-label">Today<\/span>/);
+ assert.match(css,/\.roster-agenda-days button:focus-visible/);
+ assert.match(css,/@media\(max-width:700px\)\{\.roster-agenda-days\{grid-template-columns:repeat\(4/);
+});
