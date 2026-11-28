@@ -100,3 +100,15 @@ test('agenda day selector discloses unpublished draft counts without implying pu
  assert.match(source,/===1\?'draft':'drafts'/);
  assert.match(source,/aria-current=\{day\.key===selectedDate\?'date':undefined\}/);
 });
+
+test('daily trend excludes unpublished drafts and distinguishes unavailable weeks',async()=>{
+ const {readFileSync}=await import('node:fs');
+ const {fileURLToPath}=await import('node:url');
+ const source=readFileSync(fileURLToPath(new URL('../src/WeeklySchedule.jsx',import.meta.url)),'utf8');
+ const css=readFileSync(fileURLToPath(new URL('../src/weeklySchedule.css',import.meta.url)),'utf8');
+ assert.match(source,/const scheduledByDay = roster \? days\.map\(\(day,i\)=>\(\{day,count:roster\.filter\(person=>Boolean\(person\.shifts\[i\]\)\)\.length\}\)\) : null/);
+ assert.match(source,/Unpublished drafts excluded/);
+ assert.match(source,/Unavailable — no fictional roster for this week/);
+ assert.match(source,/Not attendance, worked hours or live staffing/);
+ assert.match(css,/\.roster-trend-bars\{display:grid/);
+});
