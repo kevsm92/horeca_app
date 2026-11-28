@@ -157,3 +157,10 @@
 .roster-trend-track span{display:block;width:100%;background:#25a6a5;min-height:0;}
 @media(max-width:520px){.roster-trend{padding:10px;}.roster-trend-track{height:54px;}.roster-trend-day{font-size:.72rem;}.roster-trend-day small{font-size:.64rem;}}
 @media(forced-colors:active){.roster-trend-track{border-color:CanvasText;}.roster-trend-track span{background:Highlight;}}
+
+/* The illustrative trend doubles as an accessible day-to-agenda selector. */
+.roster-trend-day{font:inherit;color:inherit;background:transparent;border:2px solid transparent;border-radius:8px;padding:4px 2px;cursor:pointer;}
+.roster-trend-day:hover{background:var(--horeca-control-hover,#21566a);}
+.roster-trend-day[aria-current=date]{border-color:#b1f3e9;}
+.roster-trend-day:focus-visible{outline:3px solid #69e3e0;outline-offset:2px;}
+@media(forced-colors:active){.roster-trend-day[aria-current=date]{border-color:Highlight;}.roster-trend-day:focus-visible{outline-color:Highlight;}}
