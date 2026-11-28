@@ -26,6 +26,8 @@ export default function WeeklySchedule(){
   const weekDrafts = drafts.filter(draft=>days.some(day=>day.key===draft.date));
   const roster = demoRoster(week);
   const fictionalScheduledCount = roster ? roster.reduce((count,person)=>count+person.shifts.filter(Boolean).length,0) : null;
+  const scheduledByDay = roster ? days.map((day,i)=>({day,count:roster.filter(person=>Boolean(person.shifts[i])).length})) : null;
+  const maxDailyCount = scheduledByDay ? Math.max(1,...scheduledByDay.map(item=>item.count)) : 1;
   return <section className="roster-panel" aria-labelledby="roster-title">
     <div className="roster-heading">
       <div><h2 id="roster-title">Weekly Schedule</h2><p>Fictional roster · Europe/Brussels · planned shifts only</p></div>
@@ -55,6 +57,11 @@ export default function WeeklySchedule(){
       <div><strong>{fictionalScheduledCount===null?'Unavailable':fictionalScheduledCount}</strong><span>Fictional scheduled shifts</span><small>{fictionalScheduledCount===null?'No example schedule for this week; actual staffing unknown.':'Example plans only · not attendance or confirmed staffing.'}</small></div>
       <div><strong>{weekDrafts.length}</strong><span>Unpublished draft shifts</span><small>Browser-only previews · not included in scheduled shifts.</small></div>
     </div>
+    <section className="roster-trend" aria-label="Fictional planned shifts by day">
+      <h3>Planned shifts by day</h3>
+      <p>Illustrative scheduled shift counts only. Not attendance, worked hours or live staffing. Unpublished drafts excluded.</p>
+      {scheduledByDay ? <div className="roster-trend-bars">{scheduledByDay.map(({day,count})=><div className="roster-trend-day" key={day.key}><span className="roster-trend-value">{count}</span><div className="roster-trend-track" aria-hidden="true"><span style={{height:`${count/maxDailyCount*100}%`}} /></div><span>{day.day}</span><small>{day.date}</small></div>)}</div> : <p role="status">Unavailable — no fictional roster for this week. Actual staffing is unknown.</p>}
+    </section>
     <div className="roster-view-switch" role="group" aria-label="Schedule display"><button type="button" aria-pressed={view==='grid'} onClick={()=>{setView('grid');setExpandedShift(null);}}>Weekly grid</button><button type="button" aria-pressed={view==='agenda'} onClick={()=>{setView('agenda');setExpandedShift(null);}}>Daily agenda</button></div>
     {view==='agenda' && <nav className="roster-agenda-days" aria-label="Choose agenda day">
       {days.map(day=><button key={day.key} type="button" aria-current={day.key===selectedDate?'date':undefined} className={day.key===today?'roster-agenda-today':undefined} onClick={()=>chooseDate(day.key)}><span>{day.day}</span><small>{day.date}</small>{drafts.some(draft=>draft.date===day.key)&&<small>{drafts.filter(draft=>draft.date===day.key).length} unpublished {drafts.filter(draft=>draft.date===day.key).length===1?'draft':'drafts'}</small>}{day.key===today&&<span className="roster-agenda-today-label">Today</span>}</button>)}
