@@ -144,3 +144,16 @@
 .roster-week-summary small{color:#b7cfdb;line-height:1.5;}
 @media(max-width:520px){.roster-week-summary{grid-template-columns:1fr;}}
 @media(forced-colors:active){.roster-week-summary>div{border-color:CanvasText;}.roster-week-summary strong{color:CanvasText;}}
+
+/* Compact seven-day trend: counts are fictional planned shifts, never attendance. */
+.roster-trend{margin:0 0 16px;padding:14px;border:1px solid var(--horeca-panel-border,#2d5269);border-radius:10px;background:var(--horeca-panel-end,#0d293d);}
+.roster-trend h3{margin:0 0 6px;font-size:1rem;}
+.roster-trend p{margin:0 0 12px;color:#b7cfdb;font-size:.85rem;line-height:1.5;}
+.roster-trend-bars{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:clamp(4px,1.5vw,14px);align-items:end;}
+.roster-trend-day{min-width:0;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:.82rem;font-variant-numeric:tabular-nums;}
+.roster-trend-day small{font-size:.72rem;color:#b7cfdb;text-align:center;}
+.roster-trend-value{font-weight:700;color:#b1f3e9;}
+.roster-trend-track{width:100%;max-width:52px;height:76px;background:#17384d;border:1px solid #42677a;border-radius:5px;display:flex;align-items:end;overflow:hidden;}
+.roster-trend-track span{display:block;width:100%;background:#25a6a5;min-height:0;}
+@media(max-width:520px){.roster-trend{padding:10px;}.roster-trend-track{height:54px;}.roster-trend-day{font-size:.72rem;}.roster-trend-day small{font-size:.64rem;}}
+@media(forced-colors:active){.roster-trend-track{border-color:CanvasText;}.roster-trend-track span{background:Highlight;}}
