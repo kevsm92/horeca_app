@@ -135,3 +135,12 @@
 .roster-agenda-today-label{font-size:.7rem;color:#b1f3e9;}
 @media(max-width:700px){.roster-agenda-days{grid-template-columns:repeat(4,minmax(0,1fr));}.roster-agenda-days button{min-height:56px;}}
 @media(forced-colors:active){.roster-agenda-days button[aria-current=date]{border-color:Highlight;}.roster-agenda-days button:focus-visible{outline-color:Highlight;}}
+
+/* Weekly counts distinguish illustrative plans from unpublished browser drafts. */
+.roster-week-summary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:0 0 16px;}
+.roster-week-summary>div{display:grid;gap:5px;min-width:0;padding:14px;border:1px solid var(--horeca-panel-border,#2d5269);border-radius:10px;background:var(--horeca-panel-end,#0d293d);}
+.roster-week-summary strong{font-size:1.5rem;font-variant-numeric:tabular-nums;color:#b1f3e9;}
+.roster-week-summary span{font-weight:600;}
+.roster-week-summary small{color:#b7cfdb;line-height:1.5;}
+@media(max-width:520px){.roster-week-summary{grid-template-columns:1fr;}}
+@media(forced-colors:active){.roster-week-summary>div{border-color:CanvasText;}.roster-week-summary strong{color:CanvasText;}}
