@@ -25,6 +25,7 @@ export default function WeeklySchedule(){
   const days = weekDays(week);
   const weekDrafts = drafts.filter(draft=>days.some(day=>day.key===draft.date));
   const roster = demoRoster(week);
+  const fictionalScheduledCount = roster ? roster.reduce((count,person)=>count+person.shifts.filter(Boolean).length,0) : null;
   return <section className="roster-panel" aria-labelledby="roster-title">
     <div className="roster-heading">
       <div><h2 id="roster-title">Weekly Schedule</h2><p>Fictional roster · Europe/Brussels · planned shifts only</p></div>
@@ -49,6 +50,10 @@ export default function WeeklySchedule(){
       <button type="button" onClick={()=>chooseDate(today)}>Today</button>
       <button type="button" onClick={()=>chooseDate(DEMO_WEEK)}>Demo week</button>
       <span className="roster-draft-count" role="status" aria-live="polite">{weekDrafts.length} unsaved fictional {weekDrafts.length===1?"draft":"drafts"} this week · not published</span>
+    </div>
+    <div className="roster-week-summary" aria-label="Fictional weekly staffing summary">
+      <div><strong>{fictionalScheduledCount===null?'Unavailable':fictionalScheduledCount}</strong><span>Fictional scheduled shifts</span><small>{fictionalScheduledCount===null?'No example schedule for this week; actual staffing unknown.':'Example plans only · not attendance or confirmed staffing.'}</small></div>
+      <div><strong>{weekDrafts.length}</strong><span>Unpublished draft shifts</span><small>Browser-only previews · not included in scheduled shifts.</small></div>
     </div>
     <div className="roster-view-switch" role="group" aria-label="Schedule display"><button type="button" aria-pressed={view==='grid'} onClick={()=>{setView('grid');setExpandedShift(null);}}>Weekly grid</button><button type="button" aria-pressed={view==='agenda'} onClick={()=>{setView('agenda');setExpandedShift(null);}}>Daily agenda</button></div>
     {view==='agenda' && <nav className="roster-agenda-days" aria-label="Choose agenda day">
