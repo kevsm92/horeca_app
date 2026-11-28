@@ -125,3 +125,11 @@ test('fictional trend offers accessible day-to-agenda navigation without implyin
  assert.match(css,/\.roster-trend-day:focus-visible/);
  assert.match(css,/\.roster-trend-day\[aria-current=date\]/);
 });
+
+test('removing a source draft closes either copy editor and clears stale guidance',async()=>{
+ const {readFileSync}=await import('node:fs');
+ const {fileURLToPath}=await import('node:url');
+ const source=readFileSync(fileURLToPath(new URL('../src/WeeklySchedule.jsx',import.meta.url)),'utf8');
+ assert.match(source,/copyDraft\?\.id==='copy:'\+draft\.id\|\|copyDraft\?\.id==='copy-next:'\+draft\.id/);
+ assert.match(source,/copyDraft\?\.id==='copy-next:'\+draft\.id\)\{setCopyDraft\(null\);setDraftOpen\(false\);setDraftError\(''\);\}/);
+});
