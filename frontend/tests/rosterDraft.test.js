@@ -90,3 +90,13 @@ test('agenda offers keyboard-operable week-day selection with today and selected
  assert.match(css,/\.roster-agenda-days button:focus-visible/);
  assert.match(css,/@media\(max-width:700px\)\{\.roster-agenda-days\{grid-template-columns:repeat\(4/);
 });
+
+test('agenda day selector discloses unpublished draft counts without implying published shifts',async()=>{
+ const {readFileSync}=await import('node:fs');
+ const {fileURLToPath}=await import('node:url');
+ const source=readFileSync(fileURLToPath(new URL('../src/WeeklySchedule.jsx',import.meta.url)),'utf8');
+ assert.match(source,/drafts\.some\(draft=>draft\.date===day\.key\)/);
+ assert.match(source,/drafts\.filter\(draft=>draft\.date===day\.key\)\.length\} unpublished /);
+ assert.match(source,/===1\?'draft':'drafts'/);
+ assert.match(source,/aria-current=\{day\.key===selectedDate\?'date':undefined\}/);
+});
