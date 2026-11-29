@@ -21,7 +21,13 @@ export default function WeeklySchedule(){
   const [draftNotice,setDraftNotice] = useState('');
   const todayParts = Object.fromEntries(new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Brussels',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date()).filter(p=>p.type!=='literal').map(p=>[p.type,p.value]));
   const today = `${todayParts.year}-${todayParts.month}-${todayParts.day}`;
-  function chooseDate(value){if(!/^\d{4}-\d{2}-\d{2}$/.test(value))return;setSelectedDate(value);setWeek(weekForDate(value));setExpandedShift(null);}
+  function chooseDate(value){
+    // Native date inputs can be cleared or receive invalid programmatic values.
+    // Validate before changing either calendar state to avoid a broken roster view.
+    let selectedWeek;
+    try { selectedWeek=weekForDate(value); } catch { return; }
+    setSelectedDate(value);setWeek(selectedWeek);setExpandedShift(null);
+  }
   const days = weekDays(week);
   const weekDrafts = drafts.filter(draft=>days.some(day=>day.key===draft.date));
   const roster = demoRoster(week);
