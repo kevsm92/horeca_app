@@ -202,3 +202,9 @@
 .roster-publish-details li span{display:block;font-size:.8rem;color:#b7cfdb;}
 .roster-publish-details p{font-size:.85rem;line-height:1.5;}
 @media(forced-colors:active){.roster-publish-details{border-color:CanvasText;}.roster-publish-details summary:focus-visible{outline-color:Highlight;}}
+
+/* Search only filters browser-memory draft review; no network requests. */
+.roster-review-filter{display:grid;gap:6px;max-width:28rem;margin:12px 0;font-weight:600;}
+.roster-review-filter input{width:100%;min-height:44px;padding:9px 12px;border:1px solid var(--horeca-control-border,#34566c);border-radius:8px;background:#0c273a;color:var(--horeca-text,#edf5f8);font:inherit;}
+.roster-review-filter input:focus-visible{outline:3px solid #69e3e0;outline-offset:2px;}
+@media(forced-colors:active){.roster-review-filter input:focus-visible{outline-color:Highlight;}}
