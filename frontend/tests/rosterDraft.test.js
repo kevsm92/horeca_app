@@ -166,3 +166,14 @@ test('subsequent draft mutations invalidate a previous clear-undo snapshot',asyn
  assert.match(source,/setDrafts\(old=>\[\.\.\.old,draft\]\);setClearedDrafts\(null\)/);
  assert.match(source,/setDrafts\(old=>old\.filter\(d=>d\.id!==draft\.id\)\);setClearedDrafts\(null\)/);
 });
+
+test('publishing review lists fictional drafts chronologically without enabling a write',async()=>{
+ const {readFileSync}=await import('node:fs');
+ const {fileURLToPath}=await import('node:url');
+ const source=readFileSync(fileURLToPath(new URL('../src/WeeklySchedule.jsx',import.meta.url)),'utf8');
+ assert.match(source,/drafts\.length>0&&<details className="roster-publish-details">/);
+ assert.match(source,/\[\.\.\.drafts\]\.sort\(\(a,b\)=>a\.date\.localeCompare\(b\.date\)\|\|a\.start\.localeCompare\(b\.start\)/);
+ assert.match(source,/<time dateTime=\{draft\.date\}>/);
+ assert.match(source,/This browser-only review is not a conflict check or approval/);
+ assert.match(source,/<button type="button" disabled aria-describedby="roster-publish-reason">Publish shifts \(unavailable\)<\/button>/);
+});
