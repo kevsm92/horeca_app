@@ -118,7 +118,7 @@ test('fictional trend offers accessible day-to-agenda navigation without implyin
  const {fileURLToPath}=await import('node:url');
  const source=readFileSync(fileURLToPath(new URL('../src/WeeklySchedule.jsx',import.meta.url)),'utf8');
  const css=readFileSync(fileURLToPath(new URL('../src/weeklySchedule.css',import.meta.url)),'utf8');
- assert.match(source,/<button type="button" className="roster-trend-day" key=\{day\.key\}/);
+ assert.match(source,/className=\{"roster-trend-day"\+\(day\.key===today\?" roster-trend-today":""\)\}/);
  assert.match(source,/fictional planned \$\{count===1\?'shift':'shifts'\}\. View daily agenda\./);
  assert.match(source,/onClick=\{\(\)=>\{chooseDate\(day\.key\);setView\('agenda'\);\}\}/);
  assert.match(source,/aria-current=\{day\.key===selectedDate\?'date':undefined\}/);
@@ -144,4 +144,25 @@ test('agenda and weekly grid expose next-week copy as an unpublished draft previ
  assert.equal((source.match(/date:shiftWeek\(draft\.date,1\)/g)||[]).length,3);
  assert.equal((source.match(/Review the next-week date and shift times before adding this unpublished fictional draft\./g)||[]).length,3);
  assert.match(source,/Copy to next week<\/button>/);
+});
+
+test('clearing synthetic drafts offers a reversible browser-only snapshot',async()=>{
+ const {readFileSync}=await import('node:fs');
+ const {fileURLToPath}=await import('node:url');
+ const source=readFileSync(fileURLToPath(new URL('../src/WeeklySchedule.jsx',import.meta.url)),'utf8');
+ assert.match(source,/const \[clearedDrafts,setClearedDrafts\] = useState\(null\)/);
+ assert.match(source,/setClearedDrafts\(drafts\);setDrafts\(\[\]\)/);
+ assert.match(source,/clearedDrafts\?\.length>0&&<div className="roster-undo-clear" role="status">/);
+ assert.match(source,/setDrafts\(clearedDrafts\);setClearedDrafts\(null\)/);
+ assert.match(source,/Undo clear drafts<\/button>/);
+ assert.match(source,/Nothing was published\./);
+});
+
+test('subsequent draft mutations invalidate a previous clear-undo snapshot',async()=>{
+ const {readFileSync}=await import('node:fs');
+ const {fileURLToPath}=await import('node:url');
+ const source=readFileSync(fileURLToPath(new URL('../src/WeeklySchedule.jsx',import.meta.url)),'utf8');
+ assert.match(source,/replaceDemoShiftDraft\(old,editingDraft\.id,input,demoRoster\(DEMO_WEEK\)\)\);setClearedDrafts\(null\)/);
+ assert.match(source,/setDrafts\(old=>\[\.\.\.old,draft\]\);setClearedDrafts\(null\)/);
+ assert.match(source,/setDrafts\(old=>old\.filter\(d=>d\.id!==draft\.id\)\);setClearedDrafts\(null\)/);
 });
