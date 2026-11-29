@@ -249,3 +249,19 @@ test('copy-to-next-week draft actions synchronize calendar selection without pub
  assert.match(source,/const nextDate=shiftWeek\(draft\.date,1\);chooseDate\(nextDate\)/);
  assert.match(source,/Publish shifts \(unavailable\)/);
 });
+
+test('publishing review can scope fictional drafts to the selected calendar week',async()=>{
+ const {readFileSync}=await import('node:fs');
+ const {fileURLToPath}=await import('node:url');
+ const source=readFileSync(fileURLToPath(new URL('../src/WeeklySchedule.jsx',import.meta.url)),'utf8');
+ const css=readFileSync(fileURLToPath(new URL('../src/weeklySchedule.css',import.meta.url)),'utf8');
+ assert.match(source,/reviewCurrentWeekOnly,setReviewCurrentWeekOnly/);
+ assert.match(source,/!reviewCurrentWeekOnly \|\| days\.some\(day=>day\.key===draft\.date\)/);
+ assert.match(source,/type="checkbox" checked=\{reviewCurrentWeekOnly\}/);
+ assert.match(source,/onChange=\{event=>setReviewCurrentWeekOnly\(event\.target\.checked\)\}/);
+ assert.match(source,/Only show drafts in selected week/);
+ assert.match(source,/in selected week/);
+ assert.match(source,/Clear the search or turn off the week filter/);
+ assert.match(css,/\.roster-review-week-toggle input:focus-visible/);
+ assert.match(source,/Publish shifts \(unavailable\)/);
+});
