@@ -133,3 +133,15 @@ test('removing a source draft closes either copy editor and clears stale guidanc
  assert.match(source,/copyDraft\?\.id==='copy:'\+draft\.id\|\|copyDraft\?\.id==='copy-next:'\+draft\.id/);
  assert.match(source,/copyDraft\?\.id==='copy-next:'\+draft\.id\)\{setCopyDraft\(null\);setDraftOpen\(false\);setDraftError\(''\);\}/);
 });
+
+test('agenda and weekly grid expose next-week copy as an unpublished draft preview',async()=>{
+ const {readFileSync}=await import('node:fs');
+ const {fileURLToPath}=await import('node:url');
+ const source=readFileSync(fileURLToPath(new URL('../src/WeeklySchedule.jsx',import.meta.url)),'utf8');
+ for(const view of ['daily agenda','weekly grid']){
+   assert.ok(source.includes('to next week from '+view));
+ }
+ assert.equal((source.match(/date:shiftWeek\(draft\.date,1\)/g)||[]).length,3);
+ assert.equal((source.match(/Review the next-week date and shift times before adding this unpublished fictional draft\./g)||[]).length,3);
+ assert.match(source,/Copy to next week<\/button>/);
+});
