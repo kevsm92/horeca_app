@@ -13,3 +13,9 @@ export function fictionalOrderBarPercent(count) {
   const max = Math.max(...FICTIONAL_WEEKLY_ORDERS.map(item => item.count));
   return Math.min(100, count / max * 100);
 }
+
+// Pure UI selection state for the fictional illustration; no venue data is read.
+export function nextExampleDaySelection(previous, day) {
+  if (!FICTIONAL_WEEKLY_ORDERS.some(item=>item.day===day)) return previous;
+  return previous===day ? null : day;
+}
