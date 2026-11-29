@@ -174,3 +174,8 @@
 .roster-trend-data button{min-height:44px;padding:8px 12px;background:var(--horeca-control,#17384d);border:1px solid var(--horeca-control-border,#34566c);}
 @media(max-width:520px){.roster-trend-data th,.roster-trend-data td{padding:8px 3px;font-size:.8rem;}.roster-trend-data button{padding:6px;}}
 @media(forced-colors:active){.roster-trend-data summary:focus-visible,.roster-trend-data button:focus-visible{outline-color:Highlight;}}
+
+/* Today is independent of the selected agenda date; both remain visible. */
+.roster-trend-day.roster-trend-today{border:2px solid #69e3e0;border-radius:8px;}
+.roster-trend-today-label{font-size:.7rem;font-weight:700;color:#b1f3e9;}
+@media(forced-colors:active){.roster-trend-day.roster-trend-today{border-color:Highlight;}.roster-trend-today-label{color:CanvasText;}}
