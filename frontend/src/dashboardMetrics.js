@@ -6,10 +6,16 @@ function validDemoInputs({tables,orders,orderValueCents}={}) {
     throw new TypeError('Invalid fictional dashboard inputs');
   }
   let totalGuests = 0;
+  const tableIds = new Set();
   for (const table of tables) {
-    if (!table || !Number.isSafeInteger(table.guests) || table.guests < 0) {
+    // Presentation fixture integrity only; real seating validation belongs to Python.
+    if (!table || typeof table.id !== 'string' || !table.id.trim() ||
+        tableIds.has(table.id) || !Number.isSafeInteger(table.seats) ||
+        table.seats < 1 || !Number.isSafeInteger(table.guests) ||
+        table.guests < 0 || table.guests > table.seats) {
       throw new TypeError('Invalid fictional table occupancy');
     }
+    tableIds.add(table.id);
     totalGuests += table.guests;
     if (!Number.isSafeInteger(totalGuests)) {
       throw new TypeError('Fictional guest total exceeds safe integer range');
