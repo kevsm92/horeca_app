@@ -162,7 +162,7 @@ test('subsequent draft mutations invalidate a previous clear-undo snapshot',asyn
  const {readFileSync}=await import('node:fs');
  const {fileURLToPath}=await import('node:url');
  const source=readFileSync(fileURLToPath(new URL('../src/WeeklySchedule.jsx',import.meta.url)),'utf8');
- assert.match(source,/replaceDemoShiftDraft\(old,editingDraft\.id,input,demoRoster\(DEMO_WEEK\)\)\);setClearedDrafts\(null\)/);
+ assert.match(source,/const updatedDrafts=replaceDemoShiftDraft\(drafts,editingDraft\.id,input,demoRoster\(DEMO_WEEK\)\);setDrafts\(updatedDrafts\);setClearedDrafts\(null\)/);
  assert.match(source,/setDrafts\(old=>\[\.\.\.old,draft\]\);setClearedDrafts\(null\)/);
  assert.match(source,/setDrafts\(old=>old\.filter\(d=>d\.id!==draft\.id\)\);setClearedDrafts\(null\)/);
 });
@@ -265,4 +265,15 @@ test('publishing review can scope fictional drafts to the selected calendar week
  assert.match(source,/Clear the search or turn off the week filter/);
  assert.match(css,/\.roster-review-week-toggle input:focus-visible/);
  assert.match(source,/Publish shifts \(unavailable\)/);
+});
+
+
+test('invalid edited drafts are validated synchronously before React state mutation',async()=>{
+ const {readFileSync}=await import('node:fs');
+ const {fileURLToPath}=await import('node:url');
+ const source=readFileSync(fileURLToPath(new URL('../src/WeeklySchedule.jsx',import.meta.url)),'utf8');
+ assert.match(source,/try\{const input=Object\.fromEntries\(fields\);if\(editingDraft\)\{const updatedDrafts=replaceDemoShiftDraft/);
+ assert.match(source,/setDrafts\(updatedDrafts\)/);
+ assert.doesNotMatch(source,/setDrafts\(old=>replaceDemoShiftDraft/);
+ assert.match(source,/catch\(error\)\{setDraftError\(error\.message\);setDraftNotice\(''\);\}/);
 });
