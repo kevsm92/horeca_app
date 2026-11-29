@@ -192,3 +192,13 @@
 .roster-publish-review p{margin:8px 0;color:var(--horeca-muted,#b7cfdb);line-height:1.5;}
 .roster-publish-review button:disabled{min-height:44px;padding:8px 14px;cursor:not-allowed;opacity:.75;border:1px solid var(--horeca-panel-border,#2d5269);}
 @media(forced-colors:active){.roster-publish-review,.roster-publish-review button:disabled{border-color:GrayText;}}
+
+/* Read-only publication review keeps fictional drafts legible at narrow widths. */
+.roster-publish-details{margin:12px 0;padding:12px;border:1px solid var(--horeca-panel-border,#2d5269);border-radius:8px;}
+.roster-publish-details summary{cursor:pointer;min-height:44px;padding:10px 4px;font-weight:600;}
+.roster-publish-details summary:focus-visible{outline:3px solid #69e3e0;outline-offset:2px;}
+.roster-publish-details ol{margin:8px 0;padding-left:1.5rem;}
+.roster-publish-details li{padding:7px 0;overflow-wrap:anywhere;}
+.roster-publish-details li span{display:block;font-size:.8rem;color:#b7cfdb;}
+.roster-publish-details p{font-size:.85rem;line-height:1.5;}
+@media(forced-colors:active){.roster-publish-details{border-color:CanvasText;}.roster-publish-details summary:focus-visible{outline-color:Highlight;}}
