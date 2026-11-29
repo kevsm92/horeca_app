@@ -177,3 +177,14 @@ test('publishing review lists fictional drafts chronologically without enabling 
  assert.match(source,/This browser-only review is not a conflict check or approval/);
  assert.match(source,/<button type="button" disabled aria-describedby="roster-publish-reason">Publish shifts \(unavailable\)<\/button>/);
 });
+
+test('publishing review offers accessible navigation and editing for each unpublished draft',async()=>{
+ const {readFileSync}=await import('node:fs');
+ const {fileURLToPath}=await import('node:url');
+ const source=readFileSync(fileURLToPath(new URL('../src/WeeklySchedule.jsx',import.meta.url)),'utf8');
+ assert.match(source,/View \$\{draft\.personName\} draft on \$\{draft\.date\} in daily agenda/);
+ assert.match(source,/chooseDate\(draft\.date\);setView\("agenda"\);setExpandedShift\(null\)/);
+ assert.match(source,/Edit \$\{draft\.personName\} draft on \$\{draft\.date\} from publishing review/);
+ assert.match(source,/chooseDate\(draft\.date\);setEditingDraftId\(draft\.id\);setCopyDraft\(null\);setDraftOpen\(true\);setDraftError\(""\)/);
+ assert.match(source,/Publish shifts \(unavailable\)/);
+});
