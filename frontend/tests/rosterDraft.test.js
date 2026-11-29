@@ -245,7 +245,7 @@ test('copy-to-next-week draft actions synchronize calendar selection without pub
  const {fileURLToPath}=await import('node:url');
  const source=readFileSync(fileURLToPath(new URL('../src/WeeklySchedule.jsx',import.meta.url)),'utf8');
  // The unpublished-draft list, daily agenda and weekly grid share this navigation.
- assert.equal((source.match(/chooseDate\\(shiftWeek\\(draft\\.date,1\\)\\);setEditingDraftId\\(null\\);setCopyDraft\\(/g)||[]).length,3);
- assert.match(source,/const nextDate=shiftWeek\\(draft\\.date,1\\);chooseDate\\(nextDate\\)/);
- assert.match(source,/Publish shifts \\(unavailable\\)/);
+ assert.equal((source.match(/chooseDate\(shiftWeek\(draft\.date,1\)\);setEditingDraftId\(null\);setCopyDraft\(/g)||[]).length,3);
+ assert.match(source,/const nextDate=shiftWeek\(draft\.date,1\);chooseDate\(nextDate\)/);
+ assert.match(source,/Publish shifts \(unavailable\)/);
 });
