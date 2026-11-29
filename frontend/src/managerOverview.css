@@ -35,3 +35,11 @@
 .manager-illustration-data th,.manager-illustration-data td{border-bottom:1px solid #315269;padding:9px 12px}
 .manager-illustration-data td{text-align:right;font-variant-numeric:tabular-nums}
 @media(forced-colors:active){.manager-illustration-data summary:focus-visible{outline-color:Highlight}}
+
+/* Separate browser-only examples from metrics requiring authorized Python reads. */
+.manager-overview-kpi-groups{display:grid;gap:22px}
+.manager-overview-kpi-heading{margin-bottom:12px}
+.manager-overview-kpi-heading h3{font-size:1rem;margin:0 0 4px}
+.manager-overview-kpi-heading p,.manager-overview-kpi-empty{color:#b6cbd5;font-size:.85rem;margin:0}
+.manager-overview-kpi-empty{border:1px dashed #52768a;border-radius:10px;padding:16px}
+@media(forced-colors:active){.manager-overview-kpi-empty{border-color:CanvasText}}
