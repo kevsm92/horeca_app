@@ -213,3 +213,17 @@ test('publishing review can duplicate or copy a fictional draft to next week wit
  assert.match(source,/Review the next-week date and shift times before adding this unpublished fictional draft/);
  assert.match(source,/Publish shifts \(unavailable\)/);
 });
+
+test('publishing review filters only browser-memory drafts with an accessible empty result',async()=>{
+ const {readFileSync}=await import('node:fs');
+ const {fileURLToPath}=await import('node:url');
+ const source=readFileSync(fileURLToPath(new URL('../src/WeeklySchedule.jsx',import.meta.url)),'utf8');
+ assert.match(source,/const \[reviewQuery,setReviewQuery\] = useState\(""/);
+ assert.match(source,/const matchingReviewDrafts = drafts\.filter/);
+ assert.match(source,/type="search" value=\{reviewQuery\}/);
+ assert.match(source,/aria-controls="roster-review-list"/);
+ assert.match(source,/matchingReviewDrafts\.length===0/);
+ assert.match(source,/No unpublished drafts match this filter/);
+ assert.match(source,/\[\.\.\.matchingReviewDrafts\]\.sort/);
+ assert.match(source,/Publish shifts \(unavailable\)/);
+});
