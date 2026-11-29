@@ -223,7 +223,7 @@ test('publishing review filters only browser-memory drafts with an accessible em
  assert.match(source,/type="search" value=\{reviewQuery\}/);
  assert.match(source,/aria-controls="roster-review-list"/);
  assert.match(source,/matchingReviewDrafts\.length===0/);
- assert.match(source,/No unpublished drafts match this filter/);
+ assert.match(source,/No unpublished drafts match the selected search and week filters/);
  assert.match(source,/reviewQuery&&<button type="button"/);
  assert.match(source,/aria-label="Clear unpublished draft filter"/);
  assert.match(source,/Clear filter<\/button>/);
@@ -257,6 +257,7 @@ test('publishing review can scope fictional drafts to the selected calendar week
  const css=readFileSync(fileURLToPath(new URL('../src/weeklySchedule.css',import.meta.url)),'utf8');
  assert.match(source,/reviewCurrentWeekOnly,setReviewCurrentWeekOnly/);
  assert.match(source,/!reviewCurrentWeekOnly \|\| days\.some\(day=>day\.key===draft\.date\)/);
+ assert.match(source,/const matchingReviewDrafts = drafts\.filter\(draft=>\(!reviewCurrentWeekOnly \|\| days\.some\(day=>day\.key===draft\.date\)\) &&/);
  assert.match(source,/type="checkbox" checked=\{reviewCurrentWeekOnly\}/);
  assert.match(source,/onChange=\{event=>setReviewCurrentWeekOnly\(event\.target\.checked\)\}/);
  assert.match(source,/Only show drafts in selected week/);
