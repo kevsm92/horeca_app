@@ -188,3 +188,14 @@ test('publishing review offers accessible navigation and editing for each unpubl
  assert.match(source,/chooseDate\(draft\.date\);setEditingDraftId\(draft\.id\);setCopyDraft\(null\);setDraftOpen\(true\);setDraftError\(""\)/);
  assert.match(source,/Publish shifts \(unavailable\)/);
 });
+
+
+test('publishing review can navigate to the draft week grid without publishing',async()=>{
+ const {readFileSync}=await import('node:fs');
+ const {fileURLToPath}=await import('node:url');
+ const source=readFileSync(fileURLToPath(new URL('../src/WeeklySchedule.jsx',import.meta.url)),'utf8');
+ assert.match(source,/View \$\{draft\.personName\} draft on \$\{draft\.date\} in weekly grid/);
+ assert.match(source,/chooseDate\(draft\.date\);setView\("grid"\);setExpandedShift\(null\)/);
+ assert.match(source,/View week<\/button>/);
+ assert.match(source,/Publish shifts \(unavailable\)/);
+});
