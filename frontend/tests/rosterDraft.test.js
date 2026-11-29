@@ -199,3 +199,17 @@ test('publishing review can navigate to the draft week grid without publishing',
  assert.match(source,/View week<\/button>/);
  assert.match(source,/Publish shifts \(unavailable\)/);
 });
+
+
+test('publishing review can duplicate or copy a fictional draft to next week without publishing',async()=>{
+ const {readFileSync}=await import('node:fs');
+ const {fileURLToPath}=await import('node:url');
+ const source=readFileSync(fileURLToPath(new URL('../src/WeeklySchedule.jsx',import.meta.url)),'utf8');
+ assert.match(source,/Duplicate \\$\\{draft\\.personName\\} draft on \\$\\{draft\\.date\\} from publishing review/);
+ assert.match(source,/chooseDate\\(draft\\.date\\);setEditingDraftId\\(null\\);setCopyDraft\\(\\{\\.\\.\\.draft,id:"copy:"\\+draft\\.id\\}\\);setDraftOpen\\(true\\)/);
+ assert.match(source,/Copy \\$\\{draft\\.personName\\} draft on \\$\\{draft\\.date\\} to next week from publishing review/);
+ assert.match(source,/const nextDate=shiftWeek\\(draft\\.date,1\\);chooseDate\\(nextDate\\)/);
+ assert.match(source,/setCopyDraft\\(\\{\\.\\.\\.draft,id:"copy-next:"\\+draft\\.id,date:nextDate\\}\\)/);
+ assert.match(source,/Review the next-week date and shift times before adding this unpublished fictional draft/);
+ assert.match(source,/Publish shifts \\(unavailable\\)/);
+});
