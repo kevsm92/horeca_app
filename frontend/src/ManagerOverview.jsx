@@ -12,7 +12,15 @@ export default function ManagerOverview({tables,orders,orderValueCents,onTables,
   return <section aria-labelledby="manager-overview-title" className="manager-overview">
     <div className="manager-overview-heading"><div><h2 id="manager-overview-title">Manager overview</h2><p>Fictional venue preview. Live workforce and financial totals are not connected.</p></div><span className="manager-overview-mode">DEMO · NOT LIVE</span></div>
     {invalidDemoData && <p role="alert">Fictional dashboard counts are unavailable because the demo data is invalid. No operational totals have been inferred.</p>}
-    <div className="manager-overview-metrics">{metrics.map(metric=><article key={metric.id} className="manager-overview-metric"><span>{metric.label}</span><strong>{metric.value}</strong><small>{metric.status}</small><p>{metric.detail}</p></article>)}</div>
+    <div className="manager-overview-kpi-groups">
+      {[{source:'demo',title:'Fictional venue snapshot',description:'Browser-only example counts. Not verified operational records.'},{source:'unavailable',title:'Live operational metrics',description:'Unavailable until an authorized, venue-scoped Python API provides verified data.'}].map(group=>{
+        const groupMetrics=metrics.filter(metric=>metric.source===group.source);
+        return <section key={group.source} className="manager-overview-kpi-group" aria-labelledby={'manager-kpi-'+group.source}>
+          <div className="manager-overview-kpi-heading"><h3 id={'manager-kpi-'+group.source}>{group.title}</h3><p>{group.description}</p></div>
+          {groupMetrics.length>0 ? <div className="manager-overview-metrics">{groupMetrics.map(metric=><article key={metric.id} className="manager-overview-metric"><span>{metric.label}</span><strong>{metric.value}</strong><small>{metric.status}</small><p>{metric.detail}</p></article>)}</div> : <p className="manager-overview-kpi-empty">Fictional counts unavailable; no values inferred from invalid demo data.</p>}
+        </section>;
+      })}
+    </div>
     <div className="manager-overview-actions"><button type="button" onClick={onTables}>Open floor plan</button><button type="button" onClick={onOrders}>Take order</button><button type="button" onClick={onStaff}>Open weekly staff roster</button></div>
     <section className="manager-illustration" aria-labelledby="manager-illustration-title">
       <div><h3 id="manager-illustration-title">Illustrative weekly order pattern</h3><p>Fixed fictional example · not venue records, a forecast, captured revenue, or live statistics.</p></div>
