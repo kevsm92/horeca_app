@@ -15,7 +15,7 @@ class Shift:
 def validate_roster(shifts: tuple[Shift, ...]) -> None:
     by_staff: dict[str, list[Shift]] = {}
     for shift in shifts:
-        if not shift.staff_id or not shift.station_id:
+        if not shift.staff_id.strip() or not shift.station_id.strip():
             raise ValueError('staff and station are required')
         if (shift.starts_at.tzinfo is None or shift.starts_at.utcoffset() is None
                 or shift.ends_at.tzinfo is None or shift.ends_at.utcoffset() is None):
@@ -35,7 +35,8 @@ def propose_revision(*, current_revision: int, expected_revision: int,
     """Validate a proposal; persistence must atomically compare-and-swap."""
     if not current_venue or current_venue != requested_venue:
         raise PermissionError('venue mismatch')
-    if current_revision < 0 or expected_revision != current_revision:
-        raise RosterConflict('stale roster revision')
+    if (type(current_revision) is not int or type(expected_revision) is not int
+            or current_revision < 0 or expected_revision != current_revision):
+        raise RosterConflict('invalid or stale roster revision')
     validate_roster(shifts)
     return current_revision + 1
