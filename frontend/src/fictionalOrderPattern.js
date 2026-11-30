@@ -19,3 +19,13 @@ export function nextExampleDaySelection(previous, day) {
   if (!FICTIONAL_WEEKLY_ORDERS.some(item=>item.day===day)) return previous;
   return previous===day ? null : day;
 }
+
+// Comparison is strictly within the fixed fictional illustration, never real KPI data.
+export function fictionalOrderDayComparison(day) {
+  const selected = FICTIONAL_WEEKLY_ORDERS.find(item=>item.day===day);
+  if (!selected) return null;
+  const total = FICTIONAL_WEEKLY_ORDERS.reduce((sum,item)=>sum+item.count,0);
+  const average = total/FICTIONAL_WEEKLY_ORDERS.length;
+  const difference = selected.count-average;
+  return {count:selected.count,weeklyTotal:total,weeklyAverage:average,difference};
+}
