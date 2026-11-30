@@ -27,3 +27,10 @@ test('agenda remains usable on small screens and forced colours', () => {
   assert.match(css, /min-height:64px/);
   assert.match(css, /@media\(forced-colors:active\)/);
 });
+
+
+test('weekly grid scheduled shift controls announce staff, date, and fictional status', () => {
+  assert.match(jsx, /aria-label=\{\`\$\{person\.name\}, \$\{person\.role\}, \$\{days\[i\]\.day\} \$\{days\[i\]\.date\}/);
+  assert.match(jsx, /fictional scheduled shift\. \$\{expandedShift===rosterShiftKey/);
+  assert.match(jsx, /aria-controls="roster-grid-detail"/);
+});
