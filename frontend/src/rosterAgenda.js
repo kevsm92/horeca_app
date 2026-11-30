@@ -5,3 +5,15 @@ export function sortedDemoAgendaDrafts(drafts, date) {
   return drafts.filter(draft => draft.date === date).sort((a, b) =>
     a.start.localeCompare(b.start) || a.personName.localeCompare(b.personName) || a.id.localeCompare(b.id));
 }
+
+// Chronological presentation of fictional scheduled shifts; does not change assignments.
+// The demo fixture stores times as HH:mm–HH:mm, including overnight labels.
+export function sortedDemoAgendaShifts(roster, dayIndex) {
+  if (!Array.isArray(roster) || !Number.isInteger(dayIndex) || dayIndex < 0 || dayIndex > 6) {
+    throw new TypeError('Invalid fictional agenda input');
+  }
+  return roster.filter(person => person?.shifts?.[dayIndex]).sort((a, b) => {
+    const start = person => person.shifts[dayIndex].time.slice(0, 5);
+    return start(a).localeCompare(start(b)) || a.name.localeCompare(b.name) || a.id.localeCompare(b.id);
+  });
+}
