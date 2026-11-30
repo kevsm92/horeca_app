@@ -70,7 +70,7 @@ export default function WeeklySchedule(){
       <strong role="status" aria-live="polite">{days[0].date} – {days[6].date}, {days[6].key.slice(0,4)}</strong>
       <button type="button" aria-label="Next week" onClick={()=>{const next=shiftWeek(selectedDate,1);setWeek(weekForDate(next));setSelectedDate(next);setExpandedShift(null);}}>›</button>
       <label className="roster-date-label" htmlFor="roster-date">Jump to date</label><input id="roster-date" type="date" value={selectedDate} onChange={e=>chooseDate(e.target.value)}/>
-      <button type="button" onClick={()=>chooseDate(today)}>Today</button>
+      <button type="button" onClick={()=>chooseDate(initialRosterDate())}>Today</button>
       <button type="button" onClick={()=>chooseDate(DEMO_WEEK)}>Demo week</button>
       <span className="roster-draft-count" role="status" aria-live="polite">{weekDrafts.length} unsaved fictional {weekDrafts.length===1?"draft":"drafts"} this week · not published</span>
     </div>
