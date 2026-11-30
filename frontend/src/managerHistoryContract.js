@@ -8,6 +8,16 @@ export class HistoryContractError extends Error {
 const fail = () => { throw new HistoryContractError('Invalid manager history response.'); };
 const isRecord = value => value !== null && typeof value === 'object' && !Array.isArray(value);
 const isoInstant = value => typeof value === 'string' && /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?(?:Z|[+-]\d\d:\d\d)$/.test(value) && Number.isFinite(Date.parse(value));
+const venueDay = (instant, timezone) => {
+  const parts = new Intl.DateTimeFormat('en-US', {timeZone:timezone,year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date(instant));
+  const get = type => parts.find(part => part.type === type)?.value;
+  return `${get('year')}-${get('month')}-${get('day')}`;
+};
+const validTimezone = timezone => {
+  if (typeof timezone !== 'string' || !/^[A-Za-z_]+\\/[A-Za-z_]+(?:\\/[A-Za-z_]+)?$/.test(timezone)) return false;
+  try { new Intl.DateTimeFormat('en-US', {timeZone:timezone}); return true; }
+  catch (error) { if (error instanceof RangeError) return false; throw error; }
+};
 const isoDay = value => typeof value === 'string' && /^\d{4}-\d\d-\d\d$/.test(value) && !Number.isNaN(Date.parse(value + 'T00:00:00Z')) && new Date(value + 'T00:00:00Z').toISOString().slice(0,10) === value;
 /** Rejects malformed, cross-venue-unverifiable and fabricated/ambiguous values.
  * Venue identity is NEVER accepted from user-controlled request parameters.
@@ -18,7 +28,7 @@ export function parseManagerHistory(payload, {expectedVenueId, range} = {}) {
       typeof expectedVenueId !== 'string' || !expectedVenueId.trim() ||
       payload.venue_id !== expectedVenueId || !['day','week','month'].includes(range) ||
       payload.range !== range || !isoInstant(payload.generated_at) ||
-      typeof payload.timezone !== 'string' || !/^[A-Za-z_]+\/[A-Za-z_]+(?:\/[A-Za-z_]+)?$/.test(payload.timezone) ||
+      !validTimezone(payload.timezone) ||
       !isoDay(payload.period_start) || !isoDay(payload.period_end) || payload.period_end < payload.period_start ||
       !Array.isArray(payload.series) || payload.series.length !== HISTORY_METRICS.length) fail();
   const expectedUnits = {orders:'count',captured_revenue:'minor_currency',occupied_tables:'count',actual_attendance:'count'};
@@ -30,7 +40,9 @@ export function parseManagerHistory(payload, {expectedVenueId, range} = {}) {
     let previous = -Infinity;
     const points = item.points.map(point => {
       if (!isRecord(point) || !isoInstant(point.at) || Date.parse(point.at) <= previous ||
-          !Number.isSafeInteger(point.value) || point.value < 0) fail();
+          !Number.isSafeInteger(point.value) || point.value < 0 ||
+          venueDay(point.at, payload.timezone) < payload.period_start ||
+          venueDay(point.at, payload.timezone) > payload.period_end) fail();
       previous = Date.parse(point.at);
       return Object.freeze({at:point.at,value:point.value});
     });
