@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {DEMO_WEEK,shiftWeek,weekDays,demoRoster} from '../src/demoRoster.js';
+import {DEMO_WEEK,shiftWeek,weekDays,demoRoster,initialRosterDate,weekForDate} from '../src/demoRoster.js';
 
 test('week navigation handles month/year boundaries and returns seven consecutive dates',()=>{
   assert.equal(shiftWeek(DEMO_WEEK,1),'2026-11-30');
@@ -30,4 +30,13 @@ test('changing returned roster cannot mutate future snapshots',()=>{
   rows[0].shifts[0].time='invalid'; rows[0].name='changed';
   assert.equal(demoRoster(DEMO_WEEK)[0].shifts[0].time,'11:00–19:00');
   assert.equal(demoRoster(DEMO_WEEK)[0].name,'Sofia');
+});
+
+test('initial roster selection uses Brussels local date, including midnight and DST',()=>{
+  assert.equal(initialRosterDate(new Date('2026-11-29T23:30:00Z')),'2026-11-30');
+  assert.equal(weekForDate(initialRosterDate(new Date('2026-11-29T23:30:00Z'))),'2026-11-30');
+  assert.equal(initialRosterDate(new Date('2026-03-29T00:30:00Z')),'2026-03-29');
+  assert.equal(initialRosterDate(new Date('2026-03-29T22:30:00Z')),'2026-03-30');
+  assert.equal(demoRoster('2026-12-07'),null); // No invented fixture for future weeks.
+  assert.throws(()=>initialRosterDate(new Date(NaN)),TypeError);
 });
