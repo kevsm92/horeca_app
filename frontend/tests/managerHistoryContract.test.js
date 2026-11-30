@@ -29,3 +29,20 @@ test('compares chronological instants rather than lexicographic offset strings',
   ];
   assert.throws(()=>parse(duplicate),HistoryContractError);
 });
+
+test('rejects unknown IANA timezones and points outside the venue-local reporting period',()=>{
+  assert.throws(()=>parse({...valid(),timezone:'Europe/Imaginary'}),HistoryContractError);
+  for(const at of ['2026-11-22T22:59:59Z','2026-11-29T23:00:00Z']){
+    const payload=valid();
+    payload.series[0].points=[{at,value:1}];
+    assert.throws(()=>parse(payload),HistoryContractError);
+  }
+});
+test('accepts UTC boundary instants when their Brussels local date is inside the period',()=>{
+  const payload=valid();
+  payload.series[0].points=[
+    {at:'2026-11-22T23:00:00Z',value:1},
+    {at:'2026-11-29T22:59:59Z',value:2}
+  ];
+  assert.equal(parse(payload).series[0].points.length,2);
+});
