@@ -29,3 +29,16 @@ export function fictionalOrderDayComparison(day) {
   const difference = selected.count-average;
   return {count:selected.count,weeklyTotal:total,weeklyAverage:average,difference};
 }
+
+/** Keyboard navigation for the fictional weekday chart; no operational data involved.
+ * Returns null for keys that should retain native button behavior.
+ */
+export function exampleDayForArrowKey(day,key) {
+  const index=FICTIONAL_WEEKLY_ORDERS.findIndex(item=>item.day===day);
+  if(index<0)return null;
+  if(key==='Home')return FICTIONAL_WEEKLY_ORDERS[0].day;
+  if(key==='End')return FICTIONAL_WEEKLY_ORDERS[FICTIONAL_WEEKLY_ORDERS.length-1].day;
+  if(key==='ArrowRight')return FICTIONAL_WEEKLY_ORDERS[(index+1)%FICTIONAL_WEEKLY_ORDERS.length].day;
+  if(key==='ArrowLeft')return FICTIONAL_WEEKLY_ORDERS[(index+FICTIONAL_WEEKLY_ORDERS.length-1)%FICTIONAL_WEEKLY_ORDERS.length].day;
+  return null;
+}
