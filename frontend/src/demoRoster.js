@@ -36,3 +36,13 @@ export function weekForDate(value) {
   date.setUTCDate(date.getUTCDate()-mondayOffset);
   return date.toISOString().slice(0,10);
 }
+
+// Initial navigation follows the venue calendar, without inventing roster data.
+// A date without a fictional fixture remains explicitly unavailable in the UI.
+export function initialRosterDate(now = new Date()) {
+  if (!(now instanceof Date) || !Number.isFinite(now.getTime())) throw new TypeError('Invalid instant');
+  const parts = Object.fromEntries(new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Europe/Brussels', year: 'numeric', month: '2-digit', day: '2-digit'
+  }).formatToParts(now).filter(part => part.type !== 'literal').map(part => [part.type, part.value]));
+  return `${parts.year}-${parts.month}-${parts.day}`;
+}
