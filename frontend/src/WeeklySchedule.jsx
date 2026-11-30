@@ -1,13 +1,14 @@
 import React,{useEffect,useRef,useState} from 'react';
-import {DEMO_WEEK,shiftWeek,weekDays,demoRoster,weekForDate} from './demoRoster.js';
+import {DEMO_WEEK,shiftWeek,weekDays,demoRoster,weekForDate,initialRosterDate} from './demoRoster.js';
 import './weeklySchedule.css';
 import {rosterShiftKey,rosterShiftDescription} from './rosterShiftDetails.js';
 import {createDemoShiftDraft,replaceDemoShiftDraft} from './rosterDraft.js';
 import {sortedDemoAgendaDrafts,sortedDemoAgendaShifts} from './rosterAgenda.js';
 
 export default function WeeklySchedule(){
-  const [week,setWeek] = useState(DEMO_WEEK);
-  const [selectedDate,setSelectedDate] = useState(DEMO_WEEK);
+  const [initialDate] = useState(() => initialRosterDate());
+  const [week,setWeek] = useState(() => weekForDate(initialDate));
+  const [selectedDate,setSelectedDate] = useState(initialDate);
   const [view,setView] = useState('grid');
   const [expandedShift,setExpandedShift] = useState(null);
   const [drafts,setDrafts] = useState([]);
@@ -23,8 +24,7 @@ export default function WeeklySchedule(){
   const formDraft=editingDraft||copyDraft;
   const [draftError,setDraftError] = useState('');
   const [draftNotice,setDraftNotice] = useState('');
-  const todayParts = Object.fromEntries(new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Brussels',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date()).filter(p=>p.type!=='literal').map(p=>[p.type,p.value]));
-  const today = `${todayParts.year}-${todayParts.month}-${todayParts.day}`;
+  const today = initialRosterDate();
   function chooseDate(value){
     // Native date inputs can be cleared or receive invalid programmatic values.
     // Validate before changing either calendar state to avoid a broken roster view.
