@@ -9,7 +9,7 @@ test('fictional weekday chart offers keyboard-operable native buttons with selec
   assert.match(component,/className="manager-illustration-day"/);
   assert.match(component,/type="button" className="manager-illustration-day"/);
   assert.match(component,/aria-pressed=\{selectedExampleDay===day\}/);
-  assert.match(component,/onClick=\{\(\)=>setSelectedExampleDay\(day\)\}/);
+  assert.match(component,/onClick=\{\(\)=>setSelectedExampleDay\(previous=>nextExampleDaySelection\(previous,day\)\)\}/);
 });
 
 test('selected example day is announced without implying live venue activity',()=>{
