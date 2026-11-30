@@ -14,7 +14,7 @@ const venueDay = (instant, timezone) => {
   return `${get('year')}-${get('month')}-${get('day')}`;
 };
 const validTimezone = timezone => {
-  if (typeof timezone !== 'string' || !/^[A-Za-z_]+\\/[A-Za-z_]+(?:\\/[A-Za-z_]+)?$/.test(timezone)) return false;
+  if (typeof timezone !== 'string' || !/^[A-Za-z_]+\/[A-Za-z_]+(?:\/[A-Za-z_]+)?$/.test(timezone)) return false;
   try { new Intl.DateTimeFormat('en-US', {timeZone:timezone}); return true; }
   catch (error) { if (error instanceof RangeError) return false; throw error; }
 };
