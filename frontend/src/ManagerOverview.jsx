@@ -36,7 +36,7 @@ export default function ManagerOverview({tables,orders,orderValueCents,onTables,
         <table>
           <caption>Illustrative fictional order counts by weekday — not venue data</caption>
           <thead><tr><th scope="col">Weekday</th><th scope="col">Example orders</th></tr></thead>
-          <tbody>{FICTIONAL_WEEKLY_ORDERS.map(({day,count})=><tr key={day} aria-selected={selectedExampleDay===day}><th scope="row">{day}{selectedExampleDay===day?' (selected)':''}</th><td>{count}</td></tr>)}</tbody>
+          <tbody>{FICTIONAL_WEEKLY_ORDERS.map(({day,count})=><tr key={day} aria-selected={selectedExampleDay===day}><th scope="row">{day}{selectedExampleDay===day?' (selected)':''}</th><td><button type="button" aria-pressed={selectedExampleDay===day} aria-label={`${selectedExampleDay===day?"Clear selection for":"Select"} ${day}, ${count} fictional example orders`} onClick={()=>setSelectedExampleDay(previous=>nextExampleDaySelection(previous,day))}>{count} · {selectedExampleDay===day?"Clear selection":"Select day"}</button></td></tr>)}</tbody>
         </table>
       </details>
       <p className="manager-illustration-disclaimer">Illustration only. Historical operational trends below remain unavailable until the authorized Python API supplies verified records.</p>
