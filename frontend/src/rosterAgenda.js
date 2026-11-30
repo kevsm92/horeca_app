@@ -17,3 +17,11 @@ export function sortedDemoAgendaShifts(roster, dayIndex) {
     return start(a).localeCompare(start(b)) || a.name.localeCompare(b.name) || a.id.localeCompare(b.id);
   });
 }
+
+// Deterministic presentation order for the fictional publishing review only.
+// This does not validate conflicts, approve drafts, or change scheduling authority.
+export function sortedDemoReviewDrafts(drafts) {
+  if (!Array.isArray(drafts)) throw new TypeError('Expected fictional draft list');
+  return [...drafts].sort((a,b) => a.date.localeCompare(b.date) ||
+    a.start.localeCompare(b.start) || a.personName.localeCompare(b.personName) || a.id.localeCompare(b.id));
+}
