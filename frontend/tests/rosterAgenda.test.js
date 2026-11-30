@@ -34,3 +34,9 @@ test('weekly grid scheduled shift controls announce staff, date, and fictional s
   assert.match(jsx, /fictional scheduled shift\. \$\{expandedShift===rosterShiftKey/);
   assert.match(jsx, /aria-controls="roster-grid-detail"/);
 });
+
+test('daily agenda shift buttons announce staff, date, time and detail state', () => {
+  assert.match(jsx, /aria-label=\{\`\$\{person\.name\}, \$\{person\.role\}, \$\{day\.day\} \$\{day\.date\}: \$\{shift\.time\}, fictional scheduled shift\./);
+  assert.match(jsx, /\$\{expandedShift===key\?'Hide':'Show'\} details\./);
+  assert.match(jsx, /aria-controls=\{'roster-agenda-detail-'\+key\}/);
+});
