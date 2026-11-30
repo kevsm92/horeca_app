@@ -1,12 +1,13 @@
 import React,{useState} from 'react';
 import {historicalRangeLabel,historicalEmptyMessage,HISTORICAL_RANGES} from './historicalMetrics.js';
 import {safeDemoDashboardMetrics} from './dashboardMetrics.js';
-import {FICTIONAL_WEEKLY_ORDERS,fictionalOrderBarPercent,nextExampleDaySelection} from './fictionalOrderPattern.js';
+import {FICTIONAL_WEEKLY_ORDERS,fictionalOrderBarPercent,nextExampleDaySelection,fictionalOrderDayComparison} from './fictionalOrderPattern.js';
 import {historicalViewMessage,historicalViewAccessibility,historicalConnectionNotice} from './historicalViewState.js';
 import './managerOverview.css';
 export default function ManagerOverview({tables,orders,orderValueCents,onTables,onOrders,onStaff,historicalState='unavailable'}) {
   const [range,setRange]=useState('week');
   const [selectedExampleDay,setSelectedExampleDay]=useState(null);
+  const selectedComparison=fictionalOrderDayComparison(selectedExampleDay);
   const historicalStatus=historicalViewMessage(historicalState);
   const historicalA11y=historicalViewAccessibility(historicalState);
   const {metrics,invalidDemoData}=safeDemoDashboardMetrics({tables,orders,orderValueCents});
@@ -28,7 +29,8 @@ export default function ManagerOverview({tables,orders,orderValueCents,onTables,
       <ol className="manager-illustration-bars" aria-label="Fictional example orders by weekday; select a day to inspect its example count">
         {FICTIONAL_WEEKLY_ORDERS.map(({day,count})=><li key={day} aria-label={day+': '+count+' fictional example orders'}><button type="button" className="manager-illustration-day" aria-pressed={selectedExampleDay===day} aria-label={`${day}: ${count} fictional example orders. ${selectedExampleDay===day?'Selected':'Select day'}.`} onClick={()=>setSelectedExampleDay(previous=>nextExampleDaySelection(previous,day))}><span className="manager-illustration-bar" style={{height:fictionalOrderBarPercent(count)+'%'}} aria-hidden="true"/><strong>{count}</strong><small>{day}</small></button></li>)}
       </ol>
-      <p className="manager-illustration-selection" role="status" aria-live="polite">{selectedExampleDay===null?'Select a weekday bar for its fictional example count. Select it again to clear the selection.':`${selectedExampleDay}: ${FICTIONAL_WEEKLY_ORDERS.find(item=>item.day===selectedExampleDay)?.count} fictional example orders. Not actual venue activity.`}</p>
+      <p className="manager-illustration-selection" role="status" aria-live="polite">{selectedExampleDay===null?'Select a weekday bar for its fictional example count. Select it again to clear the selection.':`${selectedExampleDay}: ${selectedComparison.count} fictional example orders, ${Math.abs(selectedComparison.difference).toFixed(1)} ${selectedComparison.difference>=0?'above':'below'} the fictional daily average of ${selectedComparison.weeklyAverage.toFixed(1)}. Not actual venue activity.`}</p>
+      <p className="manager-illustration-disclaimer">Fictional seven-day example total: {fictionalOrderDayComparison('Mon').weeklyTotal} orders. Comparisons use this fixed illustration only, not real venue activity.</p>
       <details className="manager-illustration-data">
         <summary>View fictional order counts as a table</summary>
         <table>
