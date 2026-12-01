@@ -84,7 +84,7 @@ test('agenda offers keyboard-operable week-day selection with today and selected
  const source=readFileSync(fileURLToPath(new URL('../src/WeeklySchedule.jsx',import.meta.url)),'utf8');
  const css=readFileSync(fileURLToPath(new URL('../src/weeklySchedule.css',import.meta.url)),'utf8');
  assert.match(source,/view==='agenda' && <nav className="roster-agenda-days" aria-label="Choose agenda day"/);
- assert.match(source,/days\.map\(day=><button key=\{day\.key\} type="button" aria-current=\{day\.key===selectedDate\?'date':undefined\}/);
+ assert.match(source,/days\.map\(day=><button key=\{day\.key\} type="button" aria-current=\{day\.key===today\?'date':undefined\} aria-pressed=\{day\.key===selectedDate\}/);
  assert.match(source,/onClick=\{\(\)=>chooseDate\(day\.key\)\}/);
  assert.match(source,/day\.key===today&&<span className="roster-agenda-today-label">Today<\/span>/);
  assert.match(css,/\.roster-agenda-days button:focus-visible/);
@@ -98,7 +98,7 @@ test('agenda day selector discloses unpublished draft counts without implying pu
  assert.match(source,/drafts\.some\(draft=>draft\.date===day\.key\)/);
  assert.match(source,/drafts\.filter\(draft=>draft\.date===day\.key\)\.length\} unpublished /);
  assert.match(source,/===1\?'draft':'drafts'/);
- assert.match(source,/aria-current=\{day\.key===selectedDate\?'date':undefined\}/);
+ assert.match(source,/aria-current=\{day\.key===today\?'date':undefined\} aria-pressed=\{day\.key===selectedDate\}/);
 });
 
 test('daily trend excludes unpublished drafts and distinguishes unavailable weeks',async()=>{
@@ -121,7 +121,7 @@ test('fictional trend offers accessible day-to-agenda navigation without implyin
  assert.match(source,/className=\{"roster-trend-day"\+\(day\.key===today\?" roster-trend-today":""\)\}/);
  assert.match(source,/fictional planned \$\{count===1\?'shift':'shifts'\}\. View daily agenda\./);
  assert.match(source,/onClick=\{\(\)=>\{chooseDate\(day\.key\);setView\('agenda'\);\}\}/);
- assert.match(source,/aria-current=\{day\.key===selectedDate\?'date':undefined\}/);
+ assert.match(source,/aria-current=\{day\.key===today\?'date':undefined\} aria-pressed=\{day\.key===selectedDate\}/);
  assert.match(css,/\.roster-trend-day:focus-visible/);
  assert.match(css,/\.roster-trend-day\[aria-current=date\]/);
 });
