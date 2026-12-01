@@ -55,3 +55,13 @@ export function weekRangeLabel(days) {
   }
   return `${days[0].key} – ${days[6].key}`;
 }
+
+// Move the selected calendar day without interpreting it as an authorized shift.
+// UTC noon avoids DST rollover when navigating the venue's date-only calendar.
+export function shiftRosterDay(value, offset) {
+  weekForDate(value);
+  if (!Number.isInteger(offset) || Math.abs(offset) > 366) throw new TypeError('Invalid day offset');
+  const date = new Date(value + 'T12:00:00Z');
+  date.setUTCDate(date.getUTCDate() + offset);
+  return date.toISOString().slice(0, 10);
+}
