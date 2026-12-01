@@ -213,3 +213,12 @@
 .roster-review-week-toggle{display:flex;align-items:center;gap:10px;margin:12px 0;color:var(--horeca-text,#edf5f8);font-size:.9rem;cursor:pointer;}
 .roster-review-week-toggle input{width:20px;height:20px;accent-color:var(--horeca-accent,#0d7c85);flex-shrink:0;}
 .roster-review-week-toggle input:focus-visible{outline:3px solid #69e3e0;outline-offset:3px;}
+
+/* Two explicitly separate fictional series; bar heights have independent scales. */
+.roster-trend-pair{width:100%;display:flex;align-items:end;justify-content:center;gap:4px;}
+.roster-trend-pair .roster-trend-track{width:min(42%,24px);flex:0 1 24px;}
+.roster-trend-unpublished{border:2px dashed #e9bd72;background:#342c25;}
+.roster-trend-unpublished span{background:#e9bd72;}
+.roster-trend-missing{height:76px;display:flex;align-items:center;justify-content:center;width:min(42%,24px);color:#e0e7e9;font-weight:700;border:1px dashed #9ab2c0;border-radius:5px;}
+@media(max-width:520px){.roster-trend-pair{gap:2px;}.roster-trend-missing{height:54px;}}
+@media(forced-colors:active){.roster-trend-unpublished{border-style:dashed;border-color:CanvasText;}.roster-trend-unpublished span{background:CanvasText;}.roster-trend-missing{border-color:CanvasText;color:CanvasText;}}
