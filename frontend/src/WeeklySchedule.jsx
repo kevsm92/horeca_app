@@ -106,6 +106,15 @@ export default function WeeklySchedule(){
         <div><strong>Unavailable</strong><span>Completed orders</span><small>No verified venue-scoped order-status feed. Example orders are not operational totals.</small></div>
         <div><strong>Unavailable</strong><span>Captured revenue</span><small>No verified settled-payment feed. Order value is not captured revenue.</small></div>
       </div>
+      <details className="roster-trend-data">
+        <summary>View operational data availability by day</summary>
+        <p id="roster-operational-availability-note">No verified venue-scoped attendance, completed-order or captured-payment time series is connected. Unavailable does not mean zero. The dates follow the selected roster week; changing the week does not fetch operational records.</p>
+        <table aria-describedby="roster-operational-availability-note">
+          <caption>Operational data availability for {weekRangeLabel(week)} — not live statistics</caption>
+          <thead><tr><th scope="col">Date</th><th scope="col">Actual attendance</th><th scope="col">Completed orders</th><th scope="col">Captured revenue</th></tr></thead>
+          <tbody>{days.map(day=><tr key={day.key}><th scope="row"><time dateTime={day.key}>{day.day} {day.date}</time>{day.key===today?' (today)':''}</th><td>Unavailable</td><td>Unavailable</td><td>Unavailable</td></tr>)}</tbody>
+        </table>
+      </details>
     </section>
     <section className="roster-trend" aria-label="Fictional planned shifts by day">
       <h3>Planned shifts by day</h3>
