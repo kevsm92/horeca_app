@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {DEMO_WEEK,shiftWeek,weekDays,demoRoster,initialRosterDate,weekForDate,weekRangeLabel} from '../src/demoRoster.js';
+import {DEMO_WEEK,shiftWeek,weekDays,demoRoster,initialRosterDate,weekForDate,weekRangeLabel,shiftRosterDay} from '../src/demoRoster.js';
 
 test('week navigation handles month/year boundaries and returns seven consecutive dates',()=>{
   assert.equal(shiftWeek(DEMO_WEEK,1),'2026-11-30');
@@ -46,4 +46,16 @@ test('week range labels preserve both years across New Year',()=>{
   assert.equal(weekRangeLabel(weekDays('2026-11-30')),'2026-11-30 – 2026-12-06');
   assert.throws(()=>weekRangeLabel([]),TypeError);
   assert.throws(()=>weekRangeLabel([{key:'invalid'}]),TypeError);
+});
+
+test('selected-day navigation crosses week, year and Brussels DST boundaries',()=>{
+  assert.equal(shiftRosterDay('2026-11-29',1),'2026-11-30');
+  assert.equal(shiftRosterDay('2026-12-31',1),'2027-01-01');
+  assert.equal(shiftRosterDay('2027-01-01',-1),'2026-12-31');
+  assert.equal(shiftRosterDay('2026-03-29',1),'2026-03-30');
+  assert.equal(shiftRosterDay('2026-10-25',-1),'2026-10-24');
+  assert.equal(weekForDate(shiftRosterDay('2026-11-29',1)),'2026-11-30');
+  assert.throws(()=>shiftRosterDay('2026-02-30',1),TypeError);
+  assert.throws(()=>shiftRosterDay('2026-12-01',1.5),TypeError);
+  assert.throws(()=>shiftRosterDay('2026-12-01',367),TypeError);
 });
