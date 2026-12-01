@@ -1,5 +1,5 @@
 import React,{useEffect,useRef,useState} from 'react';
-import {DEMO_WEEK,shiftWeek,weekDays,demoRoster,weekForDate,initialRosterDate,weekRangeLabel} from './demoRoster.js';
+import {DEMO_WEEK,shiftWeek,weekDays,demoRoster,weekForDate,initialRosterDate,weekRangeLabel,shiftRosterDay} from './demoRoster.js';
 import './weeklySchedule.css';
 import {agendaDayForKey} from './rosterAgendaKeyboard.js';
 import {fictionalAgendaSummary} from './fictionalAgendaSummary.js';
@@ -96,7 +96,7 @@ export default function WeeklySchedule(){
     <div className="roster-week-summary" aria-label="Fictional weekly staffing summary">
       <div><strong>{fictionalScheduledCount===null?'Unavailable':fictionalScheduledCount}</strong><span>Fictional scheduled shifts</span><small>{fictionalScheduledCount===null?'No example schedule for this week; actual staffing unknown.':'Example plans only · not attendance or confirmed staffing.'}</small></div>
       <div><strong>{weekDrafts.length}</strong><span>Unpublished draft shifts</span><small>Browser-only previews · not included in scheduled shifts.</small></div>
-      <div className="roster-selected-summary" aria-live="polite" aria-atomic="true"><strong>{selectedDaySummary.planned===null?"Unavailable":selectedDaySummary.planned}</strong><span>Fictional planned shifts · {selectedDate}</span><small>{selectedDaySummary.planned===null?"No fictional schedule for the selected day; actual staffing unknown.":"Selected day only · not attendance or confirmed staffing."} {selectedDaySummary.unpublished} separate unpublished {selectedDaySummary.unpublished===1?"draft":"drafts"}.</small><button type="button" onClick={()=>setView("agenda")}>View selected day agenda</button></div>
+      <div className="roster-selected-summary" aria-live="polite" aria-atomic="true"><strong>{selectedDaySummary.planned===null?"Unavailable":selectedDaySummary.planned}</strong><span>Fictional planned shifts · {selectedDate}</span><small>{selectedDaySummary.planned===null?"No fictional schedule for the selected day; actual staffing unknown.":"Selected day only · not attendance or confirmed staffing."} {selectedDaySummary.unpublished} separate unpublished {selectedDaySummary.unpublished===1?"draft":"drafts"}.</small><div className="roster-selected-day-actions" role="group" aria-label="Navigate selected roster day"><button type="button" aria-label="Previous calendar day" onClick={()=>chooseDate(shiftRosterDay(selectedDate,-1))}>← Previous day</button><button type="button" aria-label="Next calendar day" onClick={()=>chooseDate(shiftRosterDay(selectedDate,1))}>Next day →</button><button type="button" onClick={()=>setView("agenda")}>View selected day agenda</button></div></div>
     </div>
     <section className="roster-trend" aria-label="Fictional planned shifts by day">
       <h3>Planned shifts by day</h3>
