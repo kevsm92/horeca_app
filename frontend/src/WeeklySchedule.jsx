@@ -8,6 +8,19 @@ import {sortedDemoAgendaDrafts,sortedDemoAgendaShifts,sortedDemoReviewDrafts} fr
 
 export default function WeeklySchedule(){
   const [initialDate] = useState(() => initialRosterDate());
+  const [today,setToday] = useState(() => initialRosterDate());
+  useEffect(() => {
+    // Keep the venue-local Today highlight accurate in long-lived browser tabs.
+    // No API calls or background server work: only refresh the calendar date.
+    const refreshToday = () => setToday(initialRosterDate());
+    const intervalId = window.setInterval(refreshToday, 60_000);
+    const onVisibilityChange = () => { if (!document.hidden) refreshToday(); };
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    return () => {
+      window.clearInterval(intervalId);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+    };
+  }, []);
   const [week,setWeek] = useState(() => weekForDate(initialDate));
   const [selectedDate,setSelectedDate] = useState(initialDate);
   const [view,setView] = useState('grid');
@@ -26,7 +39,6 @@ export default function WeeklySchedule(){
   const formDraft=editingDraft||copyDraft;
   const [draftError,setDraftError] = useState('');
   const [draftNotice,setDraftNotice] = useState('');
-  const today = initialRosterDate();
   function chooseDate(value){
     // Native date inputs can be cleared or receive invalid programmatic values.
     // Validate before changing either calendar state to avoid a broken roster view.
