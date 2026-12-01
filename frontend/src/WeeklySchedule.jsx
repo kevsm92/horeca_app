@@ -1,5 +1,5 @@
 import React,{useEffect,useRef,useState} from 'react';
-import {DEMO_WEEK,shiftWeek,weekDays,demoRoster,weekForDate,initialRosterDate} from './demoRoster.js';
+import {DEMO_WEEK,shiftWeek,weekDays,demoRoster,weekForDate,initialRosterDate,weekRangeLabel} from './demoRoster.js';
 import './weeklySchedule.css';
 import {agendaDayForKey} from './rosterAgendaKeyboard.js';
 import {fictionalAgendaSummary} from './fictionalAgendaSummary.js';
@@ -84,7 +84,7 @@ export default function WeeklySchedule(){
     </section>
     <div className="roster-controls">
       <button type="button" aria-label="Previous week" onClick={()=>{const next=shiftWeek(selectedDate,-1);setWeek(weekForDate(next));setSelectedDate(next);setExpandedShift(null);}}>‹</button>
-      <strong role="status" aria-live="polite">{days[0].date} – {days[6].date}, {days[6].key.slice(0,4)}</strong>
+      <strong role="status" aria-live="polite">{weekRangeLabel(days)}</strong>
       <button type="button" aria-label="Next week" onClick={()=>{const next=shiftWeek(selectedDate,1);setWeek(weekForDate(next));setSelectedDate(next);setExpandedShift(null);}}>›</button>
       <label className="roster-date-label" htmlFor="roster-date">Jump to date</label><input id="roster-date" type="date" value={selectedDate} onChange={e=>chooseDate(e.target.value)}/>
       <button type="button" onClick={()=>chooseDate(initialRosterDate())}>Today</button>
