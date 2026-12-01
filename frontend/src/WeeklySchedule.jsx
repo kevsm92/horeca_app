@@ -56,6 +56,8 @@ export default function WeeklySchedule(){
   const fictionalScheduledCount = roster ? roster.reduce((count,person)=>count+person.shifts.filter(Boolean).length,0) : null;
   const scheduledByDay = roster ? days.map((day,i)=>({day,count:roster.filter(person=>Boolean(person.shifts[i])).length})) : null;
   const maxDailyCount = scheduledByDay ? Math.max(1,...scheduledByDay.map(item=>item.count)) : 1;
+  const selectedDayIndex = days.findIndex(day => day.key === selectedDate);
+  const selectedDaySummary = fictionalAgendaSummary(roster, drafts, selectedDayIndex, selectedDate);
   const chartRows = fictionalWeekChartRows(days, scheduledByDay, drafts);
   const maxUnpublishedCount = Math.max(1, ...chartRows.map(row => row.unpublished));
   return <section className="roster-panel" aria-labelledby="roster-title">
@@ -94,6 +96,7 @@ export default function WeeklySchedule(){
     <div className="roster-week-summary" aria-label="Fictional weekly staffing summary">
       <div><strong>{fictionalScheduledCount===null?'Unavailable':fictionalScheduledCount}</strong><span>Fictional scheduled shifts</span><small>{fictionalScheduledCount===null?'No example schedule for this week; actual staffing unknown.':'Example plans only · not attendance or confirmed staffing.'}</small></div>
       <div><strong>{weekDrafts.length}</strong><span>Unpublished draft shifts</span><small>Browser-only previews · not included in scheduled shifts.</small></div>
+      <div className="roster-selected-summary" aria-live="polite" aria-atomic="true"><strong>{selectedDaySummary.planned===null?"Unavailable":selectedDaySummary.planned}</strong><span>Fictional planned shifts · {selectedDate}</span><small>{selectedDaySummary.planned===null?"No fictional schedule for the selected day; actual staffing unknown.":"Selected day only · not attendance or confirmed staffing."} {selectedDaySummary.unpublished} separate unpublished {selectedDaySummary.unpublished===1?"draft":"drafts"}.</small><button type="button" onClick={()=>setView("agenda")}>View selected day agenda</button></div>
     </div>
     <section className="roster-trend" aria-label="Fictional planned shifts by day">
       <h3>Planned shifts by day</h3>
