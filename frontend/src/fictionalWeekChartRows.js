@@ -10,8 +10,15 @@ export function fictionalWeekChartRows(days, scheduledByDay, drafts) {
   if (scheduled !== null && (!Array.isArray(scheduled) || scheduled.length !== days.length)) {
     throw new TypeError('Invalid fictional scheduled counts.');
   }
+  const seenDays = new Set();
   return days.map((day, index) => {
-    if (typeof day?.key !== 'string') throw new TypeError('Invalid calendar day.');
+    if (typeof day?.key !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(day.key) || seenDays.has(day.key)) {
+      throw new TypeError('Invalid or duplicate calendar day.');
+    }
+    seenDays.add(day.key);
+    if (scheduled !== null && scheduled[index]?.day?.key !== day.key) {
+      throw new TypeError('Scheduled counts do not match calendar dates.');
+    }
     const planned = scheduled === null ? null : scheduled[index]?.count;
     if (planned !== null && (!Number.isInteger(planned) || planned < 0)) {
       throw new TypeError('Invalid planned shift count.');
