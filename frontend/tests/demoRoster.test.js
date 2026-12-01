@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {DEMO_WEEK,shiftWeek,weekDays,demoRoster,initialRosterDate,weekForDate} from '../src/demoRoster.js';
+import {DEMO_WEEK,shiftWeek,weekDays,demoRoster,initialRosterDate,weekForDate,weekRangeLabel} from '../src/demoRoster.js';
 
 test('week navigation handles month/year boundaries and returns seven consecutive dates',()=>{
   assert.equal(shiftWeek(DEMO_WEEK,1),'2026-11-30');
@@ -39,4 +39,11 @@ test('initial roster selection uses Brussels local date, including midnight and 
   assert.equal(initialRosterDate(new Date('2026-03-29T22:30:00Z')),'2026-03-30');
   assert.equal(demoRoster('2026-12-07'),null); // No invented fixture for future weeks.
   assert.throws(()=>initialRosterDate(new Date(NaN)),TypeError);
+});
+
+test('week range labels preserve both years across New Year',()=>{
+  assert.equal(weekRangeLabel(weekDays('2026-12-28')),'2026-12-28 – 2027-01-03');
+  assert.equal(weekRangeLabel(weekDays('2026-11-30')),'2026-11-30 – 2026-12-06');
+  assert.throws(()=>weekRangeLabel([]),TypeError);
+  assert.throws(()=>weekRangeLabel([{key:'invalid'}]),TypeError);
 });
