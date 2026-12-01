@@ -46,3 +46,12 @@ export function initialRosterDate(now = new Date()) {
   }).formatToParts(now).filter(part => part.type !== 'literal').map(part => [part.type, part.value]));
   return `${parts.year}-${parts.month}-${parts.day}`;
 }
+
+// A week can span two calendar years; always expose both full dates.
+export function weekRangeLabel(days) {
+  if (!Array.isArray(days) || days.length !== 7 ||
+      days.some(day => !day || typeof day.key !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(day.key))) {
+    throw new TypeError('Expected seven calendar days');
+  }
+  return `${days[0].key} – ${days[6].key}`;
+}
