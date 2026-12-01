@@ -98,6 +98,15 @@ export default function WeeklySchedule(){
       <div><strong>{weekDrafts.length}</strong><span>Unpublished draft shifts</span><small>Browser-only previews · not included in scheduled shifts.</small></div>
       <div className="roster-selected-summary" aria-live="polite" aria-atomic="true"><strong>{selectedDaySummary.planned===null?"Unavailable":selectedDaySummary.planned}</strong><span>Fictional planned shifts · {selectedDate}</span><small>{selectedDaySummary.planned===null?"No fictional schedule for the selected day; actual staffing unknown.":"Selected day only · not attendance or confirmed staffing."} {selectedDaySummary.unpublished} separate unpublished {selectedDaySummary.unpublished===1?"draft":"drafts"}.</small><div className="roster-selected-day-actions" role="group" aria-label="Navigate selected roster day"><button type="button" aria-label="Previous calendar day" onClick={()=>chooseDate(shiftRosterDay(selectedDate,-1))}>← Previous day</button><button type="button" aria-label="Next calendar day" onClick={()=>chooseDate(shiftRosterDay(selectedDate,1))}>Next day →</button><button type="button" onClick={()=>setView("agenda")}>View selected day agenda</button></div></div>
     </div>
+    <section className="roster-operational-kpis" aria-labelledby="roster-operational-kpis-title">
+      <h3 id="roster-operational-kpis-title">Manager operational indicators</h3>
+      <p>Live operational figures are unavailable until an authenticated, venue-scoped Python API contract is verified. Fictional shift plans and unsaved drafts do not establish actual attendance, completed orders or captured revenue.</p>
+      <div className="roster-week-summary" aria-label="Unavailable live operational indicators">
+        <div><strong>Unavailable</strong><span>Actual staff attendance</span><small>No verified clock-in or attendance feed. Scheduled shifts are not attendance.</small></div>
+        <div><strong>Unavailable</strong><span>Completed orders</span><small>No verified venue-scoped order-status feed. Example orders are not operational totals.</small></div>
+        <div><strong>Unavailable</strong><span>Captured revenue</span><small>No verified settled-payment feed. Order value is not captured revenue.</small></div>
+      </div>
+    </section>
     <section className="roster-trend" aria-label="Fictional planned shifts by day">
       <h3>Planned shifts by day</h3>
       <p>Illustrative scheduled shift counts only. Not attendance, worked hours or live staffing. Teal bars show fictional plans; outlined amber bars show unpublished browser-only drafts. Each series has its own scale, so bar heights must not be compared across series. Planned counts remain unavailable when no fictional roster exists.</p>
