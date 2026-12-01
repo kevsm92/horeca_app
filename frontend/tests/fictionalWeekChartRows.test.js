@@ -24,3 +24,11 @@ test('rejects duplicate calendar dates and mismatched scheduled day order',()=>{
   assert.throws(()=>fictionalWeekChartRows(days,[{day:days[1],count:2},{day:days[0],count:3}],[]),TypeError);
   assert.throws(()=>fictionalWeekChartRows(days,[{count:2},{count:3}],[]),TypeError);
 });
+
+// Regression: a draft-only week must remain visible without inventing planned staffing.
+test('draft-only weeks retain unknown planned staffing and separate unpublished counts',()=>{
+  const rows=fictionalWeekChartRows(days,null,[{date:days[0].key},{date:days[0].key}]);
+  assert.deepEqual(rows.map(({planned,unpublished})=>({planned,unpublished})),[
+    {planned:null,unpublished:2},{planned:null,unpublished:0}
+  ]);
+});
