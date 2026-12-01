@@ -222,3 +222,9 @@
 .roster-trend-missing{height:76px;display:flex;align-items:center;justify-content:center;width:min(42%,24px);color:#e0e7e9;font-weight:700;border:1px dashed #9ab2c0;border-radius:5px;}
 @media(max-width:520px){.roster-trend-pair{gap:2px;}.roster-trend-missing{height:54px;}}
 @media(forced-colors:active){.roster-trend-unpublished{border-style:dashed;border-color:CanvasText;}.roster-trend-unpublished span{background:CanvasText;}.roster-trend-missing{border-color:CanvasText;color:CanvasText;}}
+
+/* Keep seven chart days readable at phone widths and 200% zoom. The chart
+   scrolls inside its own region rather than squeezing counts into tiny columns. */
+.roster-trend-bars{overflow-x:auto;overscroll-behavior-x:contain;grid-template-columns:repeat(7,minmax(64px,1fr));padding-bottom:8px;scrollbar-gutter:stable;}
+.roster-trend-day{min-height:44px;}
+@media(max-width:520px){.roster-trend-bars{grid-template-columns:repeat(7,minmax(70px,1fr));}}
