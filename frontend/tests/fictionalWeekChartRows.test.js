@@ -32,3 +32,12 @@ test('draft-only weeks retain unknown planned staffing and separate unpublished 
     {planned:null,unpublished:2},{planned:null,unpublished:0}
   ]);
 });
+
+// A chart must not mistake a real zero in the fictional plan for missing data.
+test('distinguishes zero planned shifts from unavailable planned shifts',()=>{
+  const zero=fictionalWeekChartRows(days,[{day:days[0],count:0},{day:days[1],count:0}],[]);
+  const unknown=fictionalWeekChartRows(days,null,[]);
+  assert.deepEqual(zero.map(row=>row.planned),[0,0]);
+  assert.deepEqual(unknown.map(row=>row.planned),[null,null]);
+  assert.deepEqual(zero.map(row=>row.unpublished),[0,0]);
+});
