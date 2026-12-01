@@ -172,7 +172,7 @@ test('publishing review lists fictional drafts chronologically without enabling 
  const {fileURLToPath}=await import('node:url');
  const source=readFileSync(fileURLToPath(new URL('../src/WeeklySchedule.jsx',import.meta.url)),'utf8');
  assert.match(source,/drafts\.length>0&&<details className="roster-publish-details">/);
- assert.match(source,/\[\.\.\.matchingReviewDrafts\]\.sort\(\(a,b\)=>a\.date\.localeCompare\(b\.date\)\|\|a\.start\.localeCompare\(b\.start\)/);
+ assert.match(source,/sortedDemoReviewDrafts\(matchingReviewDrafts\)\.map\(draft=>/);
  assert.match(source,/<time dateTime=\{draft\.date\}>/);
  assert.match(source,/This browser-only review is not a conflict check or approval/);
  assert.match(source,/<button type="button" disabled aria-describedby="roster-publish-reason">Publish shifts \(unavailable\)<\/button>/);
@@ -227,7 +227,7 @@ test('publishing review filters only browser-memory drafts with an accessible em
  assert.match(source,/reviewQuery&&<button type="button"/);
  assert.match(source,/aria-label="Clear unpublished draft filter"/);
  assert.match(source,/Clear filter<\/button>/);
- assert.match(source,/\[\.\.\.matchingReviewDrafts\]\.sort/);
+ assert.match(source,/sortedDemoReviewDrafts\(matchingReviewDrafts\)\.map/);
  assert.match(source,/Publish shifts \(unavailable\)/);
 });
 
