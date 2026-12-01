@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {DEMO_WEEK,shiftWeek,weekDays,demoRoster,initialRosterDate,weekForDate,weekRangeLabel,shiftRosterDay} from '../src/demoRoster.js';
+import {DEMO_WEEK,shiftWeek,weekDays,demoRoster,initialRosterDate,weekForDate,weekRangeLabel,shiftRosterDay,isoWeekForDate,mondayForIsoWeek} from '../src/demoRoster.js';
 
 test('week navigation handles month/year boundaries and returns seven consecutive dates',()=>{
   assert.equal(shiftWeek(DEMO_WEEK,1),'2026-11-30');
@@ -58,4 +58,17 @@ test('selected-day navigation crosses week, year and Brussels DST boundaries',()
   assert.throws(()=>shiftRosterDay('2026-02-30',1),TypeError);
   assert.throws(()=>shiftRosterDay('2026-12-01',1.5),TypeError);
   assert.throws(()=>shiftRosterDay('2026-12-01',367),TypeError);
+});
+
+test('ISO week picker navigates Mondays across years and rejects nonexistent week 53',()=>{
+  assert.equal(isoWeekForDate('2026-12-31'),'2026-W53');
+  assert.equal(isoWeekForDate('2027-01-01'),'2026-W53');
+  assert.equal(mondayForIsoWeek('2026-W53'),'2026-12-28');
+  assert.equal(mondayForIsoWeek('2027-W01'),'2027-01-04');
+  assert.equal(isoWeekForDate('2026-11-30'),'2026-W49');
+  assert.equal(mondayForIsoWeek('2026-W49'),'2026-11-30');
+  assert.throws(()=>mondayForIsoWeek('2027-W53'),TypeError);
+  assert.throws(()=>mondayForIsoWeek('2026-W00'),TypeError);
+  assert.throws(()=>mondayForIsoWeek('2026-W54'),TypeError);
+  assert.throws(()=>mondayForIsoWeek('2026-W1'),TypeError);
 });
