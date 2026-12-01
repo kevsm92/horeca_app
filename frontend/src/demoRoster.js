@@ -65,3 +65,27 @@ export function shiftRosterDay(value, offset) {
   date.setUTCDate(date.getUTCDate() + offset);
   return date.toISOString().slice(0, 10);
 }
+
+// Convert between an ISO week input and its Monday, without relying on local
+// time zones. These values navigate fictional UI dates, never authorize shifts.
+export function mondayForIsoWeek(value) {
+  if (typeof value !== 'string' || !/^[0-9]{4}-W[0-9]{2}$/.test(value)) throw new TypeError('Invalid ISO week');
+  const year = Number(value.slice(0, 4));
+  const week = Number(value.slice(6));
+  if (year < 1 || year > 9998 || week < 1 || week > 53) throw new TypeError('Invalid ISO week');
+  const jan4 = new Date(Date.UTC(year, 0, 4, 12));
+  jan4.setUTCDate(jan4.getUTCDate() - (jan4.getUTCDay() + 6) % 7 + (week - 1) * 7);
+  const monday = jan4.toISOString().slice(0, 10);
+  if (isoWeekForDate(monday) !== value) throw new TypeError('Invalid ISO week');
+  return monday;
+}
+
+export function isoWeekForDate(value) {
+  weekForDate(value);
+  const thursday = new Date(value + 'T12:00:00Z');
+  thursday.setUTCDate(thursday.getUTCDate() + 4 - (thursday.getUTCDay() || 7));
+  const isoYear = thursday.getUTCFullYear();
+  const jan1 = new Date(Date.UTC(isoYear, 0, 1, 12));
+  const week = Math.ceil(((thursday - jan1) / 86400000 + 1) / 7);
+  return String(isoYear).padStart(4, '0') + '-W' + String(week).padStart(2, '0');
+}
