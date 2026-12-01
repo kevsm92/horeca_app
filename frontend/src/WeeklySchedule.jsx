@@ -1,5 +1,5 @@
 import React,{useEffect,useRef,useState} from 'react';
-import {DEMO_WEEK,shiftWeek,weekDays,demoRoster,weekForDate,initialRosterDate,weekRangeLabel,shiftRosterDay} from './demoRoster.js';
+import {DEMO_WEEK,shiftWeek,weekDays,demoRoster,weekForDate,initialRosterDate,weekRangeLabel,shiftRosterDay,isoWeekForDate,mondayForIsoWeek} from './demoRoster.js';
 import './weeklySchedule.css';
 import {agendaDayForKey} from './rosterAgendaKeyboard.js';
 import {fictionalAgendaSummary} from './fictionalAgendaSummary.js';
@@ -88,7 +88,7 @@ export default function WeeklySchedule(){
       <button type="button" aria-label="Previous week" onClick={()=>{const next=shiftWeek(selectedDate,-1);setWeek(weekForDate(next));setSelectedDate(next);setExpandedShift(null);}}>‹</button>
       <strong role="status" aria-live="polite">{weekRangeLabel(days)}</strong>
       <button type="button" aria-label="Next week" onClick={()=>{const next=shiftWeek(selectedDate,1);setWeek(weekForDate(next));setSelectedDate(next);setExpandedShift(null);}}>›</button>
-      <label className="roster-date-label" htmlFor="roster-date">Jump to date</label><input id="roster-date" type="date" value={selectedDate} onChange={e=>chooseDate(e.target.value)}/>
+      <label className="roster-date-label" htmlFor="roster-week">Jump to ISO week</label><input id="roster-week" type="week" value={isoWeekForDate(selectedDate)} onChange={event=>{try{chooseDate(mondayForIsoWeek(event.target.value));}catch{/* Ignore cleared or invalid native input. */}}}/><label className="roster-date-label" htmlFor="roster-date">Jump to date</label><input id="roster-date" type="date" value={selectedDate} onChange={e=>chooseDate(e.target.value)}/>
       <button type="button" onClick={()=>chooseDate(initialRosterDate())}>Today</button>
       <button type="button" onClick={()=>chooseDate(DEMO_WEEK)}>Demo week</button>
       <span className="roster-draft-count" role="status" aria-live="polite">{weekDrafts.length} unsaved fictional {weekDrafts.length===1?"draft":"drafts"} this week · not published</span>
