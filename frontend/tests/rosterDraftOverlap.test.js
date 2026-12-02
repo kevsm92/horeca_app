@@ -33,5 +33,5 @@ test('publishing review shows overlap warnings without enabling server writes',a
   assert.match(source,/Possible overlap with another fictional draft/);
   assert.match(source,/including overnight shifts/);
   assert.match(source,/Publish shifts \(unavailable\)/);
-  assert.match(source,/not an authoritative conflict check or approval/);
+  assert.match(source,/not a conflict check or approval/);
 });
