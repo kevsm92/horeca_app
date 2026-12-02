@@ -259,3 +259,18 @@
 .roster-controls input[type=week]{min-height:44px;max-width:100%;background:#0c273a;color:#fff;border:1px solid #385c72;border-radius:8px;padding:8px;color-scheme:dark;}
 .roster-controls input[type=week]:focus-visible{outline:3px solid #69e3e0;outline-offset:2px;}
 @media(forced-colors:active){.roster-controls input[type=week]:focus-visible{outline-color:Highlight;}}
+
+/* Calendar coordination only: operational values remain unavailable. */
+.roster-trend-data tr.roster-operational-selected > th,
+.roster-trend-data tr.roster-operational-selected > td {
+  background: var(--teal-soft, rgba(14, 148, 136, .09));
+}
+.roster-trend-data tr.roster-operational-selected > th {
+  box-shadow: inset 3px 0 var(--teal, #0d9488);
+}
+@media (forced-colors: active) {
+  .roster-trend-data tr.roster-operational-selected > th {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+}
