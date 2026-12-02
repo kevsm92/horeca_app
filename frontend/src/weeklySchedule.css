@@ -182,6 +182,11 @@
 
 /* Today is independent of the selected agenda date; both remain visible. */
 .roster-trend-day.roster-trend-today{border:2px solid #69e3e0;border-radius:8px;}
+/* The selected chart day is not necessarily today: keep both states visible. */
+.roster-trend-day[aria-pressed="true"]{background:var(--horeca-control-hover,#21566a);box-shadow:inset 0 0 0 2px #f6d48b;}
+.roster-trend-day[aria-pressed="true"].roster-trend-today{border-color:#69e3e0;box-shadow:inset 0 0 0 2px #f6d48b;}
+@media(forced-colors:active){.roster-trend-day[aria-pressed="true"]{outline:2px dashed Highlight;outline-offset:-4px;box-shadow:none;}.roster-trend-day[aria-pressed="true"].roster-trend-today{border-color:Highlight;outline-style:dashed;}}
+
 .roster-trend-today-label{font-size:.7rem;font-weight:700;color:#b1f3e9;}
 @media(forced-colors:active){.roster-trend-day.roster-trend-today{border-color:Highlight;}.roster-trend-today-label{color:CanvasText;}}
 
