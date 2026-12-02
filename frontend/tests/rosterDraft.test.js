@@ -65,7 +65,7 @@ test('draft editor focuses its heading and offers cancellation for new as well a
  const source=readFileSync(fileURLToPath(new URL('../src/WeeklySchedule.jsx',import.meta.url)),'utf8');
  assert.match(source,/useEffect\(\(\)=>\{if\(draftOpen\)draftHeadingRef\.current\?\.focus\(\);\},\[draftOpen,editingDraftId,copyDraft\]\)/);
  assert.match(source,/<h3 ref=\{draftHeadingRef\} tabIndex=\{-1\}>/);
- assert.match(source,/<button type="button" onClick=\{\(\)=>\{setEditingDraftId\(null\);setCopyDraft\(null\);setDraftOpen\(false\);setDraftError\(''\);\}\}>Cancel draft form<\/button>/);
+ assert.match(source,/<button type="button" onClick=\{\(\)=>\{setEditingDraftId\(null\);setCopyDraft\(null\);setDraftOpen\(false\);setDraftError\(''\);draftTriggerRef\.current\?\.focus\(\);\}\}>Cancel draft form<\/button>/);
 });
 
 test('successful synthetic draft creation closes the editor and navigates to its week',async()=>{
@@ -287,4 +287,14 @@ test('draft editor closes with Escape and returns keyboard focus to its opener',
  assert.match(source,/ref=\{draftTriggerRef\} type="button" className="roster-action"/);
  assert.match(source,/onKeyDown=\{event=>\{if\(event\.key==="Escape"\)\{event\.preventDefault\(\);setEditingDraftId\(null\);setCopyDraft\(null\);setDraftOpen\(false\);setDraftError\(""\);draftTriggerRef\.current\?\.focus\(\);\}\}\}/);
  assert.match(source,/draftTriggerRef\.current\?\.focus\(\);\}\}>Cancel draft form/);
+});
+
+
+test('successful fictional draft save returns focus without enabling publishing',async()=>{
+ const {readFileSync}=await import('node:fs');
+ const {fileURLToPath}=await import('node:url');
+ const source=readFileSync(fileURLToPath(new URL('../src/WeeklySchedule.jsx',import.meta.url)),'utf8');
+ assert.match(source,/chooseDate\(input\.date\);setView\('grid'\);setExpandedShift\(null\);setDraftError\(''\);draftTriggerRef\.current\?\.focus\(\)/);
+ assert.match(source,/Publish shifts \(unavailable\)/);
+ assert.match(source,/Nothing was published\./);
 });
