@@ -319,3 +319,14 @@ test('publishing review can isolate possible overlaps without treating drafts as
  assert.match(source,/setReviewOverlapsOnly\(false\)/);
  assert.match(source,/Publish shifts \(unavailable\)/);
 });
+
+test('overlapping unpublished drafts are disclosed in both agenda and weekly grid',async()=>{
+ const {readFileSync}=await import('node:fs');
+ const {fileURLToPath}=await import('node:url');
+ const source=readFileSync(fileURLToPath(new URL('../src/WeeklySchedule.jsx',import.meta.url)),'utf8');
+ const warning=/overlappingDraftIds\.has\(draft\.id\)&&<strong className="roster-draft-overlap">/g;
+ assert.equal([...source.matchAll(warning)].length,3,'draft list, agenda and grid each expose warnings');
+ assert.match(source,/Unsaved fictional draft — not published<\/small>\{overlappingDraftIds\.has\(draft\.id\)/);
+ assert.match(source,/Unsaved fictional draft · not published<\/small>\{overlappingDraftIds\.has\(draft\.id\)/);
+ assert.match(source,/Possible overlap with another unpublished fictional draft for this employee/);
+});
