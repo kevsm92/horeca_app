@@ -57,3 +57,14 @@ test('fictional KPI inputs enforce physical seating fixture integrity',()=>{
     assert.equal(safeDemoDashboardMetrics({...sample,tables}).invalidDemoData,true);
   }
 });
+
+
+test('operational trend status identifies the future Python source without implying a live refresh',async()=>{
+ const {readFileSync}=await import('node:fs');
+ const {fileURLToPath}=await import('node:url');
+ const source=readFileSync(fileURLToPath(new URL('../src/ManagerOverview.jsx',import.meta.url)),'utf8');
+ assert.match(source,/Authenticated Python API/);
+ assert.match(source,/Server-derived · not verified/);
+ assert.match(source,/Never · live feed unavailable/);
+ assert.match(source,/Time range/);
+});
