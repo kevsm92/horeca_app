@@ -131,6 +131,11 @@
 .roster-agenda-days button{min-width:0;min-height:60px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:8px 4px;border:1px solid var(--horeca-control-border,#34566c);border-radius:8px;background:var(--horeca-control,#17384d);color:var(--horeca-text,#edf5f8);cursor:pointer;}
 .roster-agenda-days button small{font-size:.75rem;color:#c6dce7;}
 .roster-agenda-days button[aria-current=date]{background:var(--horeca-accent,#0d7c85);border:2px solid #b1f3e9;font-weight:700;}
+/* Selection is independent of Today: preserve both indicators when they coincide. */
+.roster-agenda-days button[aria-pressed=true]{background:var(--horeca-control-hover,#21566a);box-shadow:inset 0 0 0 2px #e9bd72;font-weight:700;}
+.roster-agenda-days button[aria-current=date][aria-pressed=true]{background:var(--horeca-accent,#0d7c85);border-color:#b1f3e9;box-shadow:inset 0 0 0 2px #e9bd72;}
+@media(forced-colors:active){.roster-agenda-days button[aria-pressed=true]{outline:2px dashed Highlight;outline-offset:-5px;box-shadow:none;}}
+
 .roster-agenda-days button:focus-visible{outline:3px solid #69e3e0;outline-offset:2px;}
 .roster-agenda-today-label{font-size:.7rem;color:#b1f3e9;}
 @media(max-width:700px){.roster-agenda-days{grid-template-columns:repeat(4,minmax(0,1fr));}.roster-agenda-days button{min-height:56px;}}
