@@ -308,3 +308,14 @@ test('unpublished draft list surfaces possible overlaps without claiming schedul
  assert.match(source,/Possible overlap with another unpublished fictional draft for this employee/);
  assert.match(source,/Publishing is disabled\. An authenticated, venue-scoped Python scheduling write API/);
 });
+
+test('publishing review can isolate possible overlaps without treating drafts as published',async()=>{
+ const {readFile}=await import('node:fs/promises');
+ const source=await readFile(new URL('../src/WeeklySchedule.jsx',import.meta.url),'utf8');
+ assert.match(source,/const \[reviewOverlapsOnly,setReviewOverlapsOnly\] = useState\(false\)/);
+ assert.match(source,/!reviewOverlapsOnly \|\| overlappingDraftIds\.has\(draft\.id\)/);
+ assert.match(source,/checked=\{reviewOverlapsOnly\}/);
+ assert.match(source,/Only show possible overlapping fictional drafts/);
+ assert.match(source,/setReviewOverlapsOnly\(false\)/);
+ assert.match(source,/Publish shifts \(unavailable\)/);
+});
