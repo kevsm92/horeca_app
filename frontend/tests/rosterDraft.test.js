@@ -330,3 +330,16 @@ test('overlapping unpublished drafts are disclosed in both agenda and weekly gri
  assert.match(source,/Unsaved fictional draft · not published<\/small>\{overlappingDraftIds\.has\(draft\.id\)/);
  assert.match(source,/Possible overlap with another unpublished fictional draft for this employee/);
 });
+
+
+test('publishing review summarizes overlap pairs with navigation to both affected days',async()=>{
+ const {readFileSync}=await import('node:fs');
+ const {fileURLToPath}=await import('node:url');
+ const source=readFileSync(fileURLToPath(new URL('../src/WeeklySchedule.jsx',import.meta.url)),'utf8');
+ assert.match(source,/draftOverlapPairs\.length>0&&<div className="roster-conflict-summary" role="status" aria-live="polite">/);
+ assert.match(source,/draftOverlapPairs\.map\(\(\[firstId,secondId\]\)=>/);
+ assert.match(source,/View first day<\/button>/);
+ assert.match(source,/View second day<\/button>/);
+ assert.match(source,/browser-only review warnings for unpublished drafts/);
+ assert.match(source,/do not establish an invalid schedule or replace Python validation/);
+});
