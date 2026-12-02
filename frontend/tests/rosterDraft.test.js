@@ -298,3 +298,13 @@ test('successful fictional draft save returns focus without enabling publishing'
  assert.match(source,/Publish shifts \(unavailable\)/);
  assert.match(source,/Nothing was published\./);
 });
+
+
+test('unpublished draft list surfaces possible overlaps without claiming schedule validation',async()=>{
+ const {readFileSync}=await import('node:fs');
+ const {fileURLToPath}=await import('node:url');
+ const source=readFileSync(fileURLToPath(new URL('../src/WeeklySchedule.jsx',import.meta.url)),'utf8');
+ assert.match(source,/overlappingDraftIds\.has\(draft\.id\)&&<strong className="roster-draft-overlap">/);
+ assert.match(source,/Possible overlap with another unpublished fictional draft for this employee/);
+ assert.match(source,/Publishing is disabled\. An authenticated, venue-scoped Python scheduling write API/);
+});
