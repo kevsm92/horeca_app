@@ -1,0 +1,38 @@
+from __future__ import annotations
+from dataclasses import dataclass
+from datetime import datetime
+from typing import Iterable, Optional
+
+@dataclass(frozen=True)
+class Metric:
+    value: int | None
+    status: str
+    source: str | None
+    as_of: datetime | None
+
+@dataclass(frozen=True)
+class OperationalStats:
+    venue_id: str
+    generated_at: datetime
+    actual_clocked_in_staff: Metric
+    scheduled_staff: Metric
+    upcoming_shifts: Metric
+    pending_requests: Metric
+    accepted_orders: Metric
+    open_kitchen_tickets: Metric
+    occupied_tables: Metric
+    captured_sales_cents: Metric
+
+def _metric(value: int, *, source: str, as_of: datetime | None) -> Metric:
+    return Metric(value, "available", source, as_of)
+
+def unavailable(source: str | None = None) -> Metric:
+    return Metric(None, "unavailable", source, None)
+
+def aggregate_operational_stats(*, venue_id: str, generated_at: datetime, clocked_in_staff: Optional[Iterable[object]], scheduled_staff: Optional[Iterable[object]], upcoming_shifts: Optional[Iterable[object]], pending_requests: Optional[Iterable[object]], accepted_orders: Optional[Iterable[object]], open_kitchen_tickets: Optional[Iterable[object]], occupied_tables: Optional[Iterable[object]], captured_sales_cents: Optional[int], source: str = "synthetic", source_as_of: datetime | None = None) -> OperationalStats:
+    def count(records: Optional[Iterable[object]]) -> Metric:
+        if records is None:
+            return unavailable(source)
+        return _metric(sum(1 for _ in records), source=source, as_of=source_as_of)
+    sales = unavailable(source) if captured_sales_cents is None else _metric(captured_sales_cents, source=source, as_of=source_as_of)
+    return OperationalStats(venue_id=venue_id, generated_at=generated_at, actual_clocked_in_staff=count(clocked_in_staff), scheduled_staff=count(scheduled_staff), upcoming_shifts=count(upcoming_shifts), pending_requests=count(pending_requests), accepted_orders=count(accepted_orders), open_kitchen_tickets=count(open_kitchen_tickets), occupied_tables=count(occupied_tables), captured_sales_cents=sales)
