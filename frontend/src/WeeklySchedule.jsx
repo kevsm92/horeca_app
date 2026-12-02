@@ -110,11 +110,13 @@ export default function WeeklySchedule(){
       <details className="roster-trend-data">
         <summary>View operational data availability by day</summary>
         <p id="roster-operational-availability-note">No verified venue-scoped attendance, completed-order or captured-payment time series is connected. Unavailable does not mean zero. The dates follow the selected roster week; changing the week does not fetch operational records.</p>
+        <div className="roster-operational-table-scroll" role="region" aria-label="Operational data availability table, scroll horizontally if needed" tabIndex={0}>
         <table aria-describedby="roster-operational-availability-note">
           <caption>Operational data availability for {weekRangeLabel(days)} — not live statistics</caption>
           <thead><tr><th scope="col">Date</th><th scope="col">Actual attendance</th><th scope="col">Completed orders</th><th scope="col">Captured revenue</th><th scope="col">Roster navigation</th></tr></thead>
           <tbody>{days.map(day=><tr key={day.key} className={day.key===selectedDate?"roster-operational-selected":undefined}><th scope="row"><time dateTime={day.key} aria-current={day.key===today?"date":undefined}>{day.day} {day.date}</time>{day.key===today?' (today)':''}{day.key===selectedDate?' (selected)':''}</th><td>Unavailable</td><td>Unavailable</td><td>Unavailable</td><td><button type="button" aria-label={`View fictional roster agenda for ${day.key}`} onClick={()=>{chooseDate(day.key);setView("agenda");setExpandedShift(null);}}>View roster agenda</button></td></tr>)}</tbody>
         </table>
+        </div>
       </details>
     </section>
     <section className="roster-trend" aria-label="Fictional planned shifts by day">
