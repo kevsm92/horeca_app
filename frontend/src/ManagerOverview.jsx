@@ -46,6 +46,11 @@ export default function ManagerOverview({tables,orders,orderValueCents,onTables,
       <div className="manager-history-heading"><div><h3 id="manager-history-title">Operational trends</h3><p>{historicalConnectionNotice(historicalState)}</p></div>
         <label htmlFor="manager-history-range">Time range <select id="manager-history-range" value={range} onChange={event=>setRange(event.target.value)}>{HISTORICAL_RANGES.map(item=><option key={item.id} value={item.id}>{item.label}</option>)}</select></label>
       </div>
+      <dl className="manager-history-freshness" aria-label="Operational trend data status">
+        <div><dt>Source</dt><dd>Authenticated Python API</dd></div>
+        <div><dt>Venue scope</dt><dd>Server-derived · not verified</dd></div>
+        <div><dt>Last refreshed</dt><dd>Never · live feed unavailable</dd></div>
+      </dl>
       <div className="manager-history-empty" role={historicalA11y.role} aria-live={historicalA11y.live} aria-busy={historicalA11y.busy}><strong>{historicalStatus.title}</strong><p>{historicalState==='unavailable'?historicalEmptyMessage(range):historicalStatus.detail}</p></div>
       <table className="manager-history-table"><caption>Historical operational metrics · {historicalRangeLabel(range)} · {historicalStatus.title}</caption><thead><tr><th scope="col">Metric</th><th scope="col">Selected period</th><th scope="col">Status</th></tr></thead><tbody>{['Orders','Captured revenue','Occupied tables','Actual staff attendance'].map(name=><tr key={name}><th scope="row">{name}</th><td>{historicalRangeLabel(range)}</td><td>{historicalStatus.title}</td></tr>)}</tbody></table>
     </section>
