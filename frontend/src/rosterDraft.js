@@ -23,3 +23,34 @@ export function replaceDemoShiftDraft(drafts,id,input,people){
   const updated=createDemoShiftDraft(input,people,drafts.filter(d=>d.id!==id));
   return drafts.map((draft,i)=>i===index?updated:draft);
 }
+
+/**
+ * Browser-only review aid: find overlapping synthetic drafts for the same
+ * fictional employee, including shifts crossing midnight. This is NOT a
+ * scheduling approval, server conflict check, or authorization decision.
+ * Intervals are half-open: a shift ending at 12:00 does not conflict with
+ * one beginning at 12:00.
+ */
+export function overlappingDemoDraftPairs(drafts) {
+  if (!Array.isArray(drafts)) throw new TypeError('Expected fictional shift drafts');
+  const intervals = drafts.map(draft => {
+    if (!draft || typeof draft.personId !== 'string' || !datePattern.test(draft.date) ||
+        !timePattern.test(draft.start) || !timePattern.test(draft.end) ||
+        draft.start === draft.end) throw new TypeError('Invalid fictional shift draft');
+    const start = Date.parse(draft.date + 'T' + draft.start + ':00Z');
+    if (!Number.isFinite(start) || new Date(start).toISOString().slice(0, 10) !== draft.date)
+      throw new TypeError('Invalid fictional shift date');
+    const duration = ((Number(draft.end.slice(0, 2)) * 60 + Number(draft.end.slice(3))) -
+      (Number(draft.start.slice(0, 2)) * 60 + Number(draft.start.slice(3))) + 1440) % 1440;
+    return {draft, start, end: start + duration * 60_000};
+  });
+  const overlaps = [];
+  for (let i = 0; i < intervals.length; i++) {
+    for (let j = i + 1; j < intervals.length; j++) {
+      const a = intervals[i], b = intervals[j];
+      if (a.draft.personId === b.draft.personId && a.start < b.end && b.start < a.end)
+        overlaps.push([a.draft.id, b.draft.id]);
+    }
+  }
+  return overlaps;
+}
