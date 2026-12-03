@@ -6,6 +6,9 @@ from horeca_ops.operational_stats import Metric, OperationalStats
 from manager_operational_metrics_wsgi import make_app
 
 
+PERMISSION = "manager:operational_metrics:read"
+
+
 class ManagerOperationalMetricsWsgiTests(unittest.TestCase):
     def setUp(self):
         stamp = datetime(2026, 12, 3, 14, 0, tzinfo=timezone.utc)
@@ -21,6 +24,14 @@ class ManagerOperationalMetricsWsgiTests(unittest.TestCase):
             occupied_tables=Metric(5, "available", "tables", stamp),
             captured_sales_cents=Metric(12345, "available", "settled_mock", stamp),
         )
+
+    def principal(self, role="manager", *, permissions=(PERMISSION,)):
+        return {
+            "authenticated": True,
+            "role": role,
+            "venue_id": "venue-a",
+            "permissions": permissions,
+        }
 
     def call(self, principal, *, query="", path="/api/v1/manager/operational-metrics", method="GET"):
         statuses = []
@@ -43,66 +54,57 @@ class ManagerOperationalMetricsWsgiTests(unittest.TestCase):
         response = app(environ, lambda status, headers: statuses.append((status, dict(headers))))
         return statuses[0], json.loads(b"".join(response))
 
-    def test_manager_get_is_venue_scoped_to_trusted_session(self):
-        status, payload = self.call({"authenticated": True, "role": "manager", "venue_id": "venue-a"})
+    def test_manager_get_requires_explicit_read_grant(self):
+        status, payload = self.call(self.principal())
         self.assertEqual(status[0], "200 OK")
         self.assertEqual(payload["venue"]["id"], "venue-a")
         self.assertEqual(payload["kpis"]["actual_clocked_in_staff"]["value"], 2)
         self.assertEqual(status[1]["Cache-Control"], "no-store")
 
-    def test_owner_is_authorized(self):
-        self.assertEqual(
-            self.call({"authenticated": True, "role": "owner", "venue_id": "venue-a"})[0][0],
-            "200 OK",
-        )
+    def test_manager_without_grant_is_rejected(self):
+        status, _ = self.call(self.principal(permissions=()))
+        self.assertEqual(status[0], "403 Forbidden")
+
+    def test_owner_without_grant_is_rejected(self):
+        status, _ = self.call(self.principal("owner", permissions=()))
+        self.assertEqual(status[0], "403 Forbidden")
+
+    def test_owner_with_grant_is_authorized(self):
+        self.assertEqual(self.call(self.principal("owner"))[0][0], "200 OK")
 
     def test_unauthenticated_is_rejected(self):
-        self.assertEqual(
-            self.call({"authenticated": False, "role": "manager", "venue_id": "venue-a"})[0][0],
-            "401 Unauthorized",
+        status, _ = self.call(
+            {"authenticated": False, "role": "manager", "venue_id": "venue-a", "permissions": [PERMISSION]},
         )
+        self.assertEqual(status[0], "401 Unauthorized")
 
     def test_non_manager_is_rejected(self):
-        self.assertEqual(
-            self.call({"authenticated": True, "role": "staff", "venue_id": "venue-a"})[0][0],
-            "403 Forbidden",
-        )
+        status, _ = self.call(self.principal("staff"))
+        self.assertEqual(status[0], "403 Forbidden")
 
     def test_missing_trusted_venue_is_rejected(self):
-        self.assertEqual(
-            self.call({"authenticated": True, "role": "manager"})[0][0],
-            "401 Unauthorized",
-        )
+        principal = self.principal()
+        del principal["venue_id"]
+        status, _ = self.call(principal)
+        self.assertEqual(status[0], "401 Unauthorized")
 
     def test_client_venue_does_not_override_session_scope(self):
-        status, payload = self.call(
-            {"authenticated": True, "role": "manager", "venue_id": "venue-a"},
+        status, _ = self.call(
+            self.principal(),
             query="range=week&venue_id=attacker-venue",
         )
         self.assertEqual(status[0], "400 Bad Request")
 
     def test_invalid_range_is_rejected(self):
-        self.assertEqual(
-            self.call(
-                {"authenticated": True, "role": "manager", "venue_id": "venue-a"},
-                query="range=year",
-            )[0][0],
-            "400 Bad Request",
-        )
+        status, _ = self.call(self.principal(), query="range=year")
+        self.assertEqual(status[0], "400 Bad Request")
 
     def test_write_method_is_rejected(self):
-        self.assertEqual(
-            self.call(
-                {"authenticated": True, "role": "manager", "venue_id": "venue-a"},
-                method="POST",
-            )[0][0],
-            "405 Method Not Allowed",
-        )
+        status, _ = self.call(self.principal(), method="POST")
+        self.assertEqual(status[0], "405 Method Not Allowed")
 
     def test_missing_data_is_explicitly_preserved(self):
-        _, payload = self.call(
-            {"authenticated": True, "role": "manager", "venue_id": "venue-a"},
-        )
+        _, payload = self.call(self.principal())
         kpi = payload["kpis"]["open_kitchen_tickets"]
         self.assertIsNone(kpi["value"])
         self.assertEqual(kpi["status"], "unavailable")
