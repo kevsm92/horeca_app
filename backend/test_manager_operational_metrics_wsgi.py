@@ -111,5 +111,46 @@ class ManagerOperationalMetricsWsgiTests(unittest.TestCase):
         self.assertIsNone(kpi["as_of"])
 
 
+    def test_session_resolver_failure_fails_closed(self):
+        def broken_resolver(_environ):
+            raise RuntimeError("session backend unavailable")
+
+        app = make_app(
+            resolve_session=broken_resolver,
+            load_metrics=lambda *_: self.fail("metrics must not load"),
+        )
+        statuses = []
+        response = app(
+            {"PATH_INFO": "/api/v1/manager/operational-metrics", "REQUEST_METHOD": "GET", "QUERY_STRING": ""},
+            lambda status, headers: statuses.append(status),
+        )
+        self.assertEqual(statuses, ["503 Service Unavailable"])
+        self.assertEqual(json.loads(b"".join(response)), {"error": "session_unavailable"})
+
+    def test_cross_venue_metrics_result_fails_closed(self):
+        def wrong_venue_loader(_venue_id, _range_name):
+            return OperationalStats(
+                venue_id="venue-b",
+                generated_at=self.stats.generated_at,
+                actual_clocked_in_staff=self.stats.actual_clocked_in_staff,
+                scheduled_staff=self.stats.scheduled_staff,
+                upcoming_shifts=self.stats.upcoming_shifts,
+                pending_requests=self.stats.pending_requests,
+                accepted_orders=self.stats.accepted_orders,
+                open_kitchen_tickets=self.stats.open_kitchen_tickets,
+                occupied_tables=self.stats.occupied_tables,
+                captured_sales_cents=self.stats.captured_sales_cents,
+            )
+
+        app = make_app(resolve_session=lambda _env: self.principal(), load_metrics=wrong_venue_loader)
+        statuses = []
+        response = app(
+            {"PATH_INFO": "/api/v1/manager/operational-metrics", "REQUEST_METHOD": "GET", "QUERY_STRING": ""},
+            lambda status, headers: statuses.append(status),
+        )
+        self.assertEqual(statuses, ["503 Service Unavailable"])
+        self.assertEqual(json.loads(b"".join(response)), {"error": "metrics_unavailable"})
+
+
 if __name__ == "__main__":
     unittest.main()
