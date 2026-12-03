@@ -13,9 +13,11 @@ from __future__ import annotations
 import json
 from urllib.parse import parse_qs
 
-from horeca_ops.operational_stats import OperationalStats\nfrom backend.http_security_headers import add_security_headers
+from horeca_ops.operational_stats import OperationalStats
+from backend.http_security_headers import add_security_headers
 
 _ALLOWED_RANGES = frozenset({"day", "week", "month"})
+_OPERATIONAL_METRICS_PERMISSION = "manager:operational_metrics:read"
 
 
 def _metric_payload(metric):
@@ -47,11 +49,20 @@ def _stats_payload(stats: OperationalStats, *, range_name: str, timezone_name: s
     }
 
 
+def _has_operational_metrics_permission(principal):
+    """Require an explicit least-privilege grant in addition to manager role."""
+    permissions = principal.get("permissions")
+    if not isinstance(permissions, (list, tuple, set, frozenset)):
+        return False
+    return _OPERATIONAL_METRICS_PERMISSION in permissions
+
+
 def make_app(*, resolve_session, load_metrics, timezone_name="Europe/Brussels"):
     """Build a read-only WSGI application.
 
     resolve_session(environ) must return a trusted dict containing:
-    authenticated=True, a server-derived venue_id and role.
+    authenticated=True, a server-derived venue_id, role, and explicit
+    operational-metrics read permission.
     load_metrics(venue_id, range_name) must load only authoritative data
     for that venue; it must not use browser-supplied tenant identifiers.
     """
@@ -83,6 +94,8 @@ def make_app(*, resolve_session, load_metrics, timezone_name="Europe/Brussels"):
         if not isinstance(principal, dict) or principal.get("authenticated") is not True:
             return respond("401 Unauthorized", {"error": "unauthorized"})
         if principal.get("role") not in ("manager", "owner"):
+            return respond("403 Forbidden", {"error": "forbidden"})
+        if not _has_operational_metrics_permission(principal):
             return respond("403 Forbidden", {"error": "forbidden"})
 
         venue_id = principal.get("venue_id")
