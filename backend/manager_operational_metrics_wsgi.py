@@ -13,7 +13,7 @@ from __future__ import annotations
 import json
 from urllib.parse import parse_qs
 
-from horeca_ops.operational_stats import OperationalStats
+from horeca_ops.operational_stats import OperationalStats\nfrom backend.http_security_headers import add_security_headers
 
 _ALLOWED_RANGES = frozenset({"day", "week", "month"})
 
@@ -65,7 +65,7 @@ def make_app(*, resolve_session, load_metrics, timezone_name="Europe/Brussels"):
                     ("Content-Type", "application/json; charset=utf-8"),
                     ("Content-Length", str(len(body))),
                     ("Cache-Control", "no-store"),
-                    ("X-Content-Type-Options", "nosniff"),
+                    *add_security_headers([]),
                 ],
             )
             return [body]
