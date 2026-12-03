@@ -68,3 +68,14 @@ test('operational trend status identifies the future Python source without imply
  assert.match(source,/Never · live feed unavailable/);
  assert.match(source,/Time range/);
 });
+
+
+test('time-series chart shell stays explicitly empty until verified Python observations exist',async()=>{
+ const {readFileSync}=await import('node:fs');
+ const {fileURLToPath}=await import('node:url');
+ const source=readFileSync(fileURLToPath(new URL('../src/ManagerOverview.jsx',import.meta.url)),'utf8');
+ assert.match(source,/Time-series view/);
+ assert.match(source,/No synthetic line is drawn/);
+ assert.match(source,/No verified observations/);
+ assert.match(source,/selected range changes the requested period label only/);
+});
