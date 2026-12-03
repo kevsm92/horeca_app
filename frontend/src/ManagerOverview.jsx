@@ -52,6 +52,25 @@ export default function ManagerOverview({tables,orders,orderValueCents,onTables,
         <div><dt>Last refreshed</dt><dd>Never · live feed unavailable</dd></div>
       </dl>
       <div className="manager-history-empty" role={historicalA11y.role} aria-live={historicalA11y.live} aria-busy={historicalA11y.busy}><strong>{historicalStatus.title}</strong><p>{historicalState==='unavailable'?historicalEmptyMessage(range):historicalStatus.detail}</p></div>
+      <section className="manager-history-chart" aria-labelledby="manager-history-chart-title">
+        <div className="manager-history-chart-heading">
+          <div>
+            <h4 id="manager-history-chart-title">Time-series view</h4>
+            <p>Chart shell reserved for verified Python observations. No synthetic line is drawn.</p>
+          </div>
+          <span className="manager-history-chart-status">UNAVAILABLE</span>
+        </div>
+        <div className="manager-history-chart-frame" role="img" aria-label="Historical operational time-series chart for the ${historicalRangeLabel(range)} period. Data unavailable until the authorized Python API provides verified observations.">
+          <div className="manager-history-chart-y-axis" aria-hidden="true"><span>Higher</span><span>Typical</span><span>Lower</span></div>
+          <div className="manager-history-chart-plot" aria-hidden="true">
+            <span className="manager-history-gridline manager-history-gridline-top"></span>
+            <span className="manager-history-gridline manager-history-gridline-middle"></span>
+            <span className="manager-history-gridline manager-history-gridline-bottom"></span>
+            <span className="manager-history-chart-empty-mark">No verified observations</span>
+          </div>
+        </div>
+        <p className="manager-history-chart-note">The selected range changes the requested period label only. Until the Python API returns authenticated, venue-scoped observations, the chart remains empty rather than estimating values from demo orders, scheduled shifts or table occupancy.</p>
+      </section>
       <table className="manager-history-table"><caption>Historical operational metrics · {historicalRangeLabel(range)} · {historicalStatus.title}</caption><thead><tr><th scope="col">Metric</th><th scope="col">Selected period</th><th scope="col">Status</th></tr></thead><tbody>{['Orders','Captured revenue','Occupied tables','Actual staff attendance'].map(name=><tr key={name}><th scope="row">{name}</th><td>{historicalRangeLabel(range)}</td><td>{historicalStatus.title}</td></tr>)}</tbody></table>
     </section>
     <p className="manager-overview-note">Scheduled shifts never establish actual presence. Demo order value does not represent captured revenue. No historical chart is shown without verified historical records.</p>
