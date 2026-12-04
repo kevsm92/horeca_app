@@ -60,7 +60,7 @@ export default function ManagerOverview({tables,orders,orderValueCents,onTables,
           </div>
           <span className="manager-history-chart-status">UNAVAILABLE</span>
         </div>
-        <div className="manager-history-chart-frame" role="img" aria-label="Historical operational time-series chart for the ${historicalRangeLabel(range)} period. Data unavailable until the authorized Python API provides verified observations.">
+        <div className="manager-history-chart-frame" role="img" aria-label={`Historical operational time-series chart for the ${historicalRangeLabel(range)} period. Data unavailable until the authorized Python API provides verified observations.`}>
           <div className="manager-history-chart-y-axis" aria-hidden="true"><span>Higher</span><span>Typical</span><span>Lower</span></div>
           <div className="manager-history-chart-plot" aria-hidden="true">
             <span className="manager-history-gridline manager-history-gridline-top"></span>
