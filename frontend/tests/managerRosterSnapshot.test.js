@@ -1,0 +1,11 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {parseManagerRosterSnapshot,RosterSnapshotContractError} from '../src/managerRosterSnapshot.js';
+const fixture=()=>({schema_version:1,venue_timezone:'Europe/Brussels',week_start:'2026-11-30',generated_at:'2026-11-30T08:00:00Z',source:'synthetic',revision:3,staff:[{id:'s1',display_name:'Demo Alex',role:'server',private_phone:'secret'}],shifts:[{id:'sh1',staff_id:'s1',station_id:'floor',starts_at:'2026-11-30T22:00:00+01:00',ends_at:'2026-12-01T02:00:00+01:00',status:'draft'}],attendance:{availability:'unavailable',clocked_in_staff_ids:null}});
+const reject=change=>{const data=fixture();change(data);assert.throws(()=>parseManagerRosterSnapshot(data,'2026-11-30'),RosterSnapshotContractError);};
+test('valid proposed snapshot, overnight shift, unknown attendance and privacy projection',()=>{const result=parseManagerRosterSnapshot(fixture(),'2026-11-30');assert.equal(result.attendance.clocked_in_staff_ids,null);assert.equal(result.staff[0].private_phone,undefined);assert.ok(Object.isFrozen(result.shifts));});
+test('reject mismatched week, non-Monday and unsupported version',()=>{reject(d=>d.week_start='2026-12-07');reject(d=>d.week_start='2026-12-01');reject(d=>d.schema_version=2);});
+test('reject missing attendance and inferred empty presence',()=>{reject(d=>d.attendance=null);reject(d=>d.attendance.clocked_in_staff_ids=[]);});
+test('reject invalid instants, reversed times and unknown staff',()=>{reject(d=>d.shifts[0].starts_at='2026-11-30T22:00:00');reject(d=>d.shifts[0].ends_at='2026-11-30T21:00:00+01:00');reject(d=>d.shifts[0].staff_id='other');});
+test('reject duplicates, bad timezone and malformed revision',()=>{reject(d=>d.staff.push({...d.staff[0]}));reject(d=>d.venue_timezone='Invalid/Zone');reject(d=>d.revision=-1);});
+test('available attendance must reference known staff',()=>{const d=fixture();d.attendance={availability:'available',clocked_in_staff_ids:['s1']};assert.deepEqual(parseManagerRosterSnapshot(d,'2026-11-30').attendance.clocked_in_staff_ids,['s1']);reject(d=>d.attendance={availability:'available',clocked_in_staff_ids:['other']});});
