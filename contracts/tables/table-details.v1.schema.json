@@ -1,34 +1,73 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://example.invalid/horeca/contracts/tables/table-details.v1.schema.json",
-  "title": "HORECA table and active seating-session details v1",
-  "description": "Read-model response contract only. The server must authenticate the caller, derive venue scope from the trusted session, and join only verified orders attached to the active seating session. Never infer a table's items from unlinked venue orders.",
+  "title": "HORECA table and active seating-session projection v1",
+  "description": "Matches table_session_detail_projection.project_table_session_detail. This is a pure read-model contract, not an HTTP endpoint. The caller must authorize the venue and supply one coherent, venue-scoped snapshot.",
   "type": "object",
   "additionalProperties": false,
-  "required": ["table_id", "seating_session_id", "guest_count", "occupancy_status", "items", "subtotal_cents", "total_cents", "currency"],
+  "required": ["table", "occupancy", "orders", "revision"],
   "properties": {
-    "table_id": {"type": "string", "minLength": 1, "maxLength": 64},
-    "seating_session_id": {"type": "string", "minLength": 1, "maxLength": 128},
-    "guest_count": {"type": "integer", "minimum": 1},
-    "occupancy_status": {"enum": ["occupied", "closing", "unknown"]},
-    "items": {
-      "type": "array",
-      "items": {
-        "type": "object",
-        "additionalProperties": false,
-        "required": ["order_id", "order_item_id", "name", "quantity", "unit_price_cents", "line_total_cents"],
-        "properties": {
-          "order_id": {"type": "string", "minLength": 1},
-          "order_item_id": {"type": "string", "minLength": 1},
-          "name": {"type": "string", "minLength": 1},
-          "quantity": {"type": "integer", "minimum": 1},
-          "unit_price_cents": {"type": "integer", "minimum": 0},
-          "line_total_cents": {"type": "integer", "minimum": 0}
+    "table": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "label", "seat_capacity"],
+      "properties": {
+        "id": {"type": "string", "minLength": 1},
+        "label": {"type": "string", "minLength": 1},
+        "seat_capacity": {"type": "integer", "minimum": 1}
+      }
+    },
+    "occupancy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status", "session_id", "guest_count", "started_at"],
+      "properties": {
+        "status": {"const": "occupied"},
+        "session_id": {"type": "string", "minLength": 1},
+        "guest_count": {"type": "integer", "minimum": 1},
+        "started_at": {
+          "type": "string",
+          "format": "date-time",
+          "description": "ISO-8601 timestamp with explicit UTC offset."
         }
       }
     },
-    "subtotal_cents": {"type": "integer", "minimum": 0},
-    "total_cents": {"type": "integer", "minimum": 0},
-    "currency": {"const": "EUR"}
+    "orders": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["status", "items", "subtotal_cents"],
+          "properties": {
+            "status": {"const": "available"},
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["item_name", "quantity", "line_total_cents"],
+                "properties": {
+                  "item_name": {"type": "string", "minLength": 1},
+                  "quantity": {"type": "integer", "minimum": 1},
+                  "line_total_cents": {"type": "integer", "minimum": 0}
+                }
+              }
+            },
+            "subtotal_cents": {"type": "integer", "minimum": 0}
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["status", "items", "subtotal_cents"],
+          "properties": {
+            "status": {"const": "unavailable"},
+            "items": {"type": "null"},
+            "subtotal_cents": {"type": "null"}
+          }
+        }
+      ]
+    },
+    "revision": {"type": "integer", "minimum": 0}
   }
 }
