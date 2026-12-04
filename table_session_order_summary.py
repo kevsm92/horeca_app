@@ -1,11 +1,20 @@
 """Pure table-session order summary; callers supply tenant-scoped verified order rows.
 
-Money is represented exclusively as integer EUR cents. The storage adapter must
-scope by venue and seating session before invoking this pure projection.
+Money is represented exclusively as signed SQLite INTEGER EUR cents. The storage
+adapter must scope by venue and seating session before invoking this projection.
 """
 from collections import OrderedDict
 
 COUNTED_ORDER_STATES = frozenset({"accepted", "in_progress", "ready", "served"})
+MAX_SQLITE_INTEGER = (1 << 63) - 1
+
+
+def _checked_add(left, right, field):
+    result = left + right
+    if result > MAX_SQLITE_INTEGER:
+        raise ValueError(f"{field} exceeds signed SQLite INTEGER range")
+    return result
+
 
 def summarize_session_orders(session_id, order_lines):
     if not isinstance(session_id, str) or not session_id.strip():
@@ -31,15 +40,21 @@ def summarize_session_orders(session_id, order_lines):
         qty, price = line["quantity"], line["unit_price_cents"]
         if type(qty) is not int or qty < 1:
             raise ValueError("quantity must be a positive integer")
-        if type(price) is not int or price < 0:
-            raise ValueError("unit_price_cents must be a nonnegative integer")
+        if type(price) is not int or price < 0 or price > MAX_SQLITE_INTEGER:
+            raise ValueError("unit_price_cents must fit a nonnegative SQLite INTEGER")
         state = line["order_state"]
         if state not in COUNTED_ORDER_STATES and state not in {"voided", "cancelled"}:
             raise ValueError("unknown order state")
         if state in {"voided", "cancelled"}:
             continue
+        line_total = qty * price
+        if line_total > MAX_SQLITE_INTEGER:
+            raise ValueError("line total exceeds signed SQLite INTEGER range")
         row = grouped.setdefault(name, {"item_name": name, "quantity": 0, "line_total_cents": 0})
-        row["quantity"] += qty
-        row["line_total_cents"] += qty * price
+        row["quantity"] = _checked_add(row["quantity"], qty, "aggregated quantity")
+        row["line_total_cents"] = _checked_add(row["line_total_cents"], line_total, "item total")
     items = list(grouped.values())
-    return {"session_id": session_id, "items": items, "total_cents": sum(x["line_total_cents"] for x in items)}
+    total = 0
+    for item in items:
+        total = _checked_add(total, item["line_total_cents"], "session total")
+    return {"session_id": session_id, "items": items, "total_cents": total}
