@@ -4,7 +4,19 @@ The storage/API boundary must resolve venue membership and a single snapshot
 before calling this function. Missing order integration is never represented
 as an empty order list or a zero subtotal.
 """
+from datetime import datetime
 from table_session_order_summary import summarize_session_orders
+
+
+def _has_explicit_utc_offset(value):
+    """Require a parseable ISO-8601 timestamp carrying an explicit UTC offset."""
+    if not isinstance(value, str) or not value.strip():
+        return False
+    try:
+        parsed = datetime.fromisoformat(value.strip().replace("Z", "+00:00"))
+    except ValueError:
+        return False
+    return parsed.tzinfo is not None and parsed.utcoffset() is not None
 
 
 def project_table_session_detail(table, session, order_lines, orders_available=True):
@@ -30,8 +42,8 @@ def project_table_session_detail(table, session, order_lines, orders_available=T
         raise ValueError("revision must be a nonnegative integer")
     if not isinstance(session["session_id"], str) or not session["session_id"].strip():
         raise ValueError("session_id required")
-    if not isinstance(session["started_at"], str) or not session["started_at"].strip():
-        raise ValueError("started_at must retain its source timestamp and offset")
+    if not _has_explicit_utc_offset(session["started_at"]):
+        raise ValueError("started_at must be a valid ISO-8601 timestamp with an explicit UTC offset")
     if type(orders_available) is not bool:
         raise ValueError("orders_available must be boolean")
     if not orders_available:
