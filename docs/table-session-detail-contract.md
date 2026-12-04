@@ -13,7 +13,7 @@ A table detail view may show:
 - active seating-session ID, guest count and start timestamp with its recorded timezone;
 - linked order lines only when an authoritative order-to-session relation exists;
 - per-line item name, quantity, unit amount and line amount in integer EUR cents;
-- running subtotal as the sum of verified line amounts, also in integer cents.
+- running subtotal as the sum of verified line amounts, also in integer EUR cents.
 
 Do not synthesize orders, line items, guest counts, sales or totals. If a source or relation is absent, return an explicit unavailable state rather than an empty/zero value. A genuinely empty active session may have zero linked lines and a zero subtotal.
 
@@ -31,10 +31,10 @@ Do not synthesize orders, line items, guest counts, sales or totals. If a source
 
 ```json
 {
-  "table": {"id": "synthetic-table-01", "label": "T1", "seat_capacity": 4},
-  "occupancy": {"status": "occupied", "session_id": "synthetic-session-01",
-    "guest_count": 2, "started_at": "2026-12-04T18:30:00+01:00"},
-  "orders": {"status": "unavailable", "items": null, "subtotal_cents": null},
+  "table": { "id": "synthetic-table-01", "label": "T1", "seat_capacity": 4 },
+  "occupancy": { "status": "occupied", "session_id": "synthetic-session-01",
+    "guest_count": 2, "started_at": "2026-12-04T18:30:00+01:00" },
+  "orders": { "status": "unavailable", "items": null, "subtotal_cents": null },
   "revision": 7
 }
 ```
@@ -61,3 +61,20 @@ The example is fictional. `orders.status=unavailable` deliberately differs from 
 ## Current repository limitation
 
 The verified `develop` README describes an operational KPI slice but explicitly says it has no public HTTP endpoint. This run could not verify the underlying table/order implementation, storage schema, test suite, or authenticated API. Therefore this contract is a design artifact only; it does not claim that table details or any tests are implemented. Keep all routes private/offline until authentication, venue isolation, authorization, CSRF/session controls and focused concurrency tests are verified.
+
+
+## Additional consistency rules — 2026-12-04 increment
+
+Before implementing the read model, bind the included order states to the actual persisted order lifecycle. Do not assume that a generic status such as `accepted` or `in_progress` exists. The implementation must explicitly define whether draft, accepted, preparing, served, cancelled and voided lines contribute; cancelled/voided quantities must never remain in the subtotal. If the lifecycle cannot be inspected or mapped unambiguously, expose order details as unavailable rather than guessing.
+
+The detail query must read table, active seating session, linked orders and order lines from one consistent database snapshot. Enforce venue equality in every join, not only in a preceding table lookup. If storage contains multiple active sessions for one table, fail closed with an integrity error; never select the newest row as an implicit repair. If a linked order points to another session or venue, do not return its identifier or contents.
+
+Calculation acceptance details:
+- Quantity is a positive integer.
+- Unit price and line amount are non-negative integer cents.
+- Line amount is quantity multiplied by unit price with explicit integer-range/overflow handling.
+- Order subtotal is the sum of eligible line amounts; table running subtotal is the sum of eligible order subtotals.
+- Guest count is sourced from the seating session and is independent of item quantities.
+- The response timestamp is generated server-side, timezone-aware, and represents the snapshot time; it is not a promise of real-time streaming.
+
+These rules refine the existing contract only. They are not implementation or test results. The missing verified table/order schema, order lifecycle and authenticated venue-scoped API remain prerequisites.
