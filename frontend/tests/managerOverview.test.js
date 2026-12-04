@@ -78,4 +78,6 @@ test('time-series chart shell stays explicitly empty until verified Python obser
  assert.match(source,/No synthetic line is drawn/);
  assert.match(source,/No verified observations/);
  assert.match(source,/selected range changes the requested period label only/);
+ assert.match(source,/aria-label=\{`Historical operational time-series chart for the \$\{historicalRangeLabel\(range\)\} period/);
+ assert.doesNotMatch(source,/aria-label="Historical operational time-series chart for the \$\{historicalRangeLabel/);
 });
