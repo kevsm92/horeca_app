@@ -21,8 +21,9 @@ function validDemoInputs({tables,orders,orderValueCents}={}) {
       throw new TypeError('Fictional guest total exceeds safe integer range');
     }
   }
+  const allowedOrderStatuses = new Set(['New','Preparing','Ready']);
   for (const order of orders) {
-    if (!order || typeof order.status !== 'string' || !order.status.trim()) {
+    if (!order || !allowedOrderStatuses.has(order.status)) {
       throw new TypeError('Invalid fictional order status');
     }
   }
