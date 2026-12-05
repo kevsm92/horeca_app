@@ -68,6 +68,12 @@ class TableContractTests(unittest.TestCase):
     def test_closed_session_does_not_block(self):
         self.assertEqual(seat(self.table, "B2", 2, (Session("venue-a", "T1", "B1", 2, False),)).booking_id, "B2")
 
+    def test_closed_booking_can_be_seated_again(self):
+        """A completed booking must not remain a phantom active assignment."""
+        prior = Session("venue-a", "T2", "B1", 2, False)
+        assigned = seat(self.table, "B1", 3, (prior,))
+        self.assertEqual((assigned.table_id, assigned.booking_id, assigned.guests), ("T1", "B1", 3))
+
     def test_disabled_table(self):
         with self.assertRaises(ValueError):
             seat(Table("venue-a", "T1", 4, False), "B1", 2, ())
