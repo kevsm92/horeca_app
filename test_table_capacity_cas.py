@@ -70,5 +70,22 @@ class CapacityCASTests(unittest.TestCase):
         finally:
             other.close()
 
+
+    def test_refuses_to_take_over_callers_transaction(self):
+        # The helper owns BEGIN/COMMIT and must not commit or roll back caller work.
+        self.db.execute("BEGIN")
+        self.db.execute("INSERT INTO physical_tables VALUES ('venue-a','pending',3)")
+        try:
+            with self.assertRaisesRegex(ValueError, "no active transaction"):
+                change_table_capacity(self.db, 'venue-a', 't1', 6, 4)
+            self.assertTrue(self.db.in_transaction)
+            self.assertEqual(self.db.execute(
+                "SELECT COUNT(*) FROM physical_tables WHERE venue_id='venue-a' AND table_id='pending'"
+            ).fetchone()[0], 1)
+        finally:
+            self.db.rollback()
+        self.assertEqual(self.capacity(), 6)
+
+
 if __name__ == '__main__':
     unittest.main()
