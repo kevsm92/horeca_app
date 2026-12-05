@@ -72,12 +72,18 @@ class ActiveSeatingConstraintTests(unittest.TestCase):
         with self.assertRaises(sqlite3.IntegrityError):
             self.add("s1", "v1", "t1", "b1", guests=0)
 
-    def test_boolean_and_fractional_guest_counts_are_rejected(self):
-        for guests in (True, 1.5):
-            with self.subTest(guests=guests), self.assertRaises(
-                sqlite3.IntegrityError
-            ):
-                self.add("s1", "v1", "t1", "b1", guests=guests)
+    def test_fractional_guest_count_is_rejected_by_storage(self):
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.add("s1", "v1", "t1", "b1", guests=1.5)
+
+    def test_boolean_rejection_remains_a_domain_validation_duty(self):
+        # SQLite binds bool as INTEGER 0/1; its storage layer cannot distinguish
+        # True from 1. The application boundary must reject bool explicitly.
+        self.add("s1", "v1", "t1", "b1", guests=True)
+        self.assertEqual(
+            self.db.execute("SELECT guest_count FROM seating_sessions").fetchone()[0],
+            1,
+        )
 
 
 if __name__ == "__main__":
