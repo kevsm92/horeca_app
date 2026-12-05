@@ -39,6 +39,16 @@ class TablesFoundationTests(unittest.TestCase):
     def test_invalid_capacity_rejected(self):
         with self.assertRaises(sqlite3.IntegrityError):
             self.db.execute("INSERT INTO physical_tables VALUES ('v1','bad',0)")
+    def test_seat_rejects_bool_fractional_and_nonpositive_counts(self):
+        for guests in (True, False, 1.5, 0, -1, "2", None, 101):
+            with self.subTest(guests=guests), self.assertRaises(ValueError):
+                seat(self.db, "bad-" + str(guests), "v1", "t1", guests)
+        self.assertEqual(self.db.execute("SELECT COUNT(*) FROM seating_sessions").fetchone()[0], 0)
+    def test_seat_rejects_blank_identifiers_before_storage(self):
+        for values in (("", "v1", "t1"), ("s1", "", "t1"), ("s1", "v1", " ")):
+            with self.subTest(values=values), self.assertRaises(ValueError):
+                seat(self.db, *values, 1)
+        self.assertEqual(self.db.execute("SELECT COUNT(*) FROM seating_sessions").fetchone()[0], 0)
 
 if __name__ == '__main__':
     unittest.main()

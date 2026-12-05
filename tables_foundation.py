@@ -49,7 +49,6 @@ def connect(path=":memory:"):
     """Open a migrated database; never return a partially initialized connection."""
     db = sqlite3.connect(path, isolation_level=None, timeout=5)
     try:
-        # Import lazily: migration definitions depend on this module's SCHEMA.
         from tables_migrations import migrate
         migrate(db)
         return db
@@ -58,7 +57,13 @@ def connect(path=":memory:"):
         raise
 
 def seat(db, session_id, venue_id, table_id, guests):
-    """Atomic seating; DB constraints reject double seating, foreign tables and overcapacity."""
+    """Atomically seat a validated integer guest count at a venue-owned table."""
+    for name, value in (("session_id", session_id), ("venue_id", venue_id), ("table_id", table_id)):
+        if not isinstance(value, str) or not value.strip():
+            raise ValueError(f"{name} must be a non-empty string")
+    # bool is an int subclass; reject it explicitly. SQLite otherwise stores True as 1.
+    if type(guests) is not int or not 1 <= guests <= 100:
+        raise ValueError("guests must be an integer between 1 and 100")
     with db:
         db.execute("INSERT INTO seating_sessions VALUES (?,?,?,?, 'active')",
                    (session_id, venue_id, table_id, guests))
