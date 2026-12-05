@@ -20,11 +20,17 @@ Data: synthetic only. This note does not authorize an HTTP/API exposure.
 - `test_tables_capacity.py`: occupied-table shrink rejection, cross-venue isolation, missing-table rejection, and invalid capacity inputs.
 - `test_tables_occupancy.py`: venue isolation, closed-session availability, orphan/over-capacity/zero-guest/invalid-capacity fail-closed behavior, and duplicate-active detection.
 
-## Remaining hardening gap
+## Additional two-connection race coverage
 
-The reviewed tests exercise seating-vs-seating concurrency and capacity-vs-existing-occupancy separately. They do not yet exercise a simultaneous **seat-versus-capacity-shrink** race against the same physical table. The database triggers and SQLite transaction boundaries are the intended invariant enforcement, but this interleaving should receive a deterministic two-connection regression test before treating the race as empirically covered.
+The seat-versus-capacity-shrink gap is now covered by `backend/test_sqlite_seat_capacity_race.py`; the deactivation and replacement-seat/close interleavings are covered by `backend/test_sqlite_seat_deactivation_race.py` and `backend/test_sqlite_seat_close_race.py`.
 
-Recommended test: coordinate two independent connections with a barrier; one attempts to seat a guest count that fits the original capacity while the other shrinks capacity below that count. Accept only serializable outcomes: either seating wins and shrink is rejected, or shrink wins and seating is rejected. After both operations, assert the stored capacity is at least the active guest count, with no duplicate active session. Use a temporary on-disk SQLite database and bounded thread joins, matching the existing concurrency test style.
+A further occupied-close-versus-deactivation regression was added in `backend/test_sqlite_close_deactivation_race.py`. It starts with an active session and races closing it against disabling the physical table. Valid serial orders are:
+- close commits first, then deactivation commits; or
+- deactivation is rejected by the occupancy trigger, then close commits and the table remains active.
+
+The postcondition is always a closed session and zero active sessions; a deactivated table must never retain active occupancy. This supplements, rather than replaces, the other seat/deactivation and seat/close tests.
+
+The race test uses independent SQLite connections, `BEGIN IMMEDIATE`, a barrier, bounded joins and the checked-in reference DDL. It is an offline regression, not evidence of HTTP authorization or production deployment readiness.
 
 ## Release boundary
 
