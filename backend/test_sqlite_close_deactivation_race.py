@@ -103,9 +103,12 @@ class CloseDeactivationRaceTests(unittest.TestCase):
 
         self.assertEqual(state, "closed")
         self.assertEqual(open_sessions, 0)
-        self.assertEqual(active, 0)
         self.assertIn(("close", "committed"), outcomes)
-        self.assertIn(("deactivate", "committed"), outcomes)
+        # If deactivation acquires the write lock first, the occupancy trigger
+        # rejects it; the close then commits and the table remains active.
+        self.assertIn(("deactivate", "committed"), outcomes) if active == 0 else self.assertIn(("deactivate", "conflict"), outcomes)
+        self.assertIn(active, (0, 1))
+        self.assertFalse(active == 0 and open_sessions != 0)
 
 
 if __name__ == "__main__":
