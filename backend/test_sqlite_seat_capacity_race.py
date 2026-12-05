@@ -1,9 +1,8 @@
-"""SQLite regression for a seat-vs-capacity-shrink race on one physical table.
+"""SQLite regression for a seat-vs-capacity-shrink race using checked-in reference DDL.
 
-Both operations use independent connections and BEGIN IMMEDIATE. Only serializable
-outcomes are accepted: seating wins and shrink is rejected, or shrink wins and
-seating is rejected. Synthetic data and a temporary on-disk database only.
-
+Both operations use independent connections and BEGIN IMMEDIATE. Loading the same
+schema and guards as the other offline seating regressions avoids a second,
+drifting copy of the invariant definitions. Synthetic data only.
 Run: python -m unittest backend.test_sqlite_seat_capacity_race
 """
 import os
@@ -11,45 +10,13 @@ import sqlite3
 import tempfile
 import threading
 import unittest
+from pathlib import Path
 
-SCHEMA = """
-PRAGMA foreign_keys=ON;
-CREATE TABLE physical_tables (
- venue_id TEXT NOT NULL, table_id TEXT NOT NULL,
- capacity_seats INTEGER NOT NULL CHECK(capacity_seats>=1),
- active INTEGER NOT NULL DEFAULT 1 CHECK(active IN (0,1)),
- PRIMARY KEY(venue_id,table_id)
-);
-CREATE TABLE seating_sessions (
- venue_id TEXT NOT NULL, session_id TEXT NOT NULL, table_id TEXT NOT NULL,
- guest_count INTEGER NOT NULL CHECK(guest_count>=1),
- state TEXT NOT NULL CHECK(state IN ('active','closed')),
- PRIMARY KEY(venue_id,session_id),
- FOREIGN KEY(venue_id,table_id) REFERENCES physical_tables(venue_id,table_id)
-);
-CREATE UNIQUE INDEX one_active_session_per_table
- ON seating_sessions(venue_id,table_id) WHERE state='active';
-CREATE TRIGGER seating_insert_guard
-BEFORE INSERT ON seating_sessions WHEN NEW.state='active'
-BEGIN
- SELECT RAISE(ABORT,'table inactive or capacity exceeded')
- WHERE NOT EXISTS (
-  SELECT 1 FROM physical_tables t
-  WHERE t.venue_id=NEW.venue_id AND t.table_id=NEW.table_id
-   AND t.active=1 AND NEW.guest_count<=t.capacity_seats
- );
-END;
-CREATE TRIGGER table_capacity_guard
-BEFORE UPDATE OF capacity_seats,active ON physical_tables
-BEGIN
- SELECT RAISE(ABORT,'active seating exceeds new table capacity or table deactivated')
- WHERE EXISTS (
-  SELECT 1 FROM seating_sessions s
-  WHERE s.venue_id=NEW.venue_id AND s.table_id=NEW.table_id
-   AND s.state='active' AND (NEW.active=0 OR s.guest_count>NEW.capacity_seats)
- );
-END;
-"""
+ROOT = Path(__file__).resolve().parents[1]
+DDL_FILES = (
+    ROOT / "reference" / "tables" / "sqlite_seating_schema.sql",
+    ROOT / "reference" / "tables" / "sqlite_capacity_guards.sql",
+)
 
 
 class SeatCapacityRaceTests(unittest.TestCase):
@@ -57,7 +24,8 @@ class SeatCapacityRaceTests(unittest.TestCase):
         fd, self.path = tempfile.mkstemp(suffix=".sqlite3")
         os.close(fd)
         with sqlite3.connect(self.path) as db:
-            db.executescript(SCHEMA)
+            for ddl_file in DDL_FILES:
+                db.executescript(ddl_file.read_text(encoding="utf-8"))
             db.execute("INSERT INTO physical_tables VALUES ('v','t',4,1)")
 
     def tearDown(self):
@@ -66,6 +34,7 @@ class SeatCapacityRaceTests(unittest.TestCase):
     def test_seat_vs_shrink_is_serializable(self):
         barrier = threading.Barrier(2)
         outcomes = []
+        errors = []
         lock = threading.Lock()
 
         def run(operation):
@@ -74,9 +43,7 @@ class SeatCapacityRaceTests(unittest.TestCase):
                 barrier.wait(timeout=5)
                 db.execute("BEGIN IMMEDIATE")
                 if operation == "seat":
-                    db.execute(
-                        "INSERT INTO seating_sessions VALUES ('v','s','t',3,'active')"
-                    )
+                    db.execute("INSERT INTO seating_sessions VALUES ('v','s','t',3,'active')")
                 else:
                     db.execute(
                         "UPDATE physical_tables SET capacity_seats=2 "
@@ -87,9 +54,11 @@ class SeatCapacityRaceTests(unittest.TestCase):
             except sqlite3.IntegrityError:
                 db.rollback()
                 outcome = "conflict"
-            except Exception:
+            except Exception as exc:
                 db.rollback()
-                raise
+                with lock:
+                    errors.append(repr(exc))
+                outcome = "error"
             finally:
                 db.close()
             with lock:
@@ -105,7 +74,8 @@ class SeatCapacityRaceTests(unittest.TestCase):
             thread.join(timeout=8)
 
         self.assertTrue(all(not thread.is_alive() for thread in threads))
-        self.assertEqual(len(outcomes), 2)
+        self.assertEqual(errors, [])
+        self.assertEqual(sorted(outcomes), ["committed", "conflict"])
         with sqlite3.connect(self.path) as db:
             capacity = db.execute(
                 "SELECT capacity_seats FROM physical_tables "
@@ -115,9 +85,13 @@ class SeatCapacityRaceTests(unittest.TestCase):
                 "SELECT COALESCE(MAX(guest_count),0) FROM seating_sessions "
                 "WHERE venue_id='v' AND table_id='t' AND state='active'"
             ).fetchone()[0]
+            active_count = db.execute(
+                "SELECT COUNT(*) FROM seating_sessions "
+                "WHERE venue_id='v' AND table_id='t' AND state='active'"
+            ).fetchone()[0]
 
         self.assertGreaterEqual(capacity, guests)
-        self.assertEqual(sorted(outcomes), ["committed", "conflict"])
+        self.assertLessEqual(active_count, 1)
 
 
 if __name__ == "__main__":
