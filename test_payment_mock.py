@@ -77,5 +77,24 @@ class OfflinePaymentTests(unittest.TestCase):
         self.assertEqual(results[0].refunded_cents, 400)
 
 
+
+    def test_concurrent_distinct_refunds_preserve_all_amounts(self):
+        payment = self.captured(1600)
+
+        def refund(index):
+            return self.adapter.refund(
+                payment_id=payment.payment_id,
+                venue_id="venue-a",
+                amount_cents=100,
+                idempotency_key=f"refund-{index}",
+            )
+
+        with ThreadPoolExecutor(max_workers=8) as pool:
+            results = list(pool.map(refund, range(16)))
+
+        self.assertEqual(len({result.refunded_cents for result in results}), 16)
+        self.assertEqual(results[-1].refunded_cents, 1600)
+        self.assertEqual(results[-1].state, PaymentState.REFUNDED)
+
 if __name__ == "__main__":
     unittest.main()
