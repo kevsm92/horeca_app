@@ -44,3 +44,25 @@ Do not mask process-control exceptions such as `KeyboardInterrupt` or `SystemExi
 ## Current outcome
 
 The existing adapter and its focused tests were inspected on `develop`. The current test file covers authentication, role/permission, trusted venue, query validation, unavailable values, resolver failure, and cross-venue result rejection. This run adds the missing provider-exception recovery case to the backlog; it does not claim that case is implemented or tested.
+
+
+## Hourly run 11 — 2026-12-06 13:03 Europe/Brussels
+
+### Verified repository state
+- Inspected remote `develop` at `ed327d8e4e58ae9a86790c0636a4dfe626b14d9c`; the branch includes the private manager operational-metrics WSGI adapter and focused test module.
+- Inspected `main` at `46115441ddb73212178a6d24f5e5cf832485b3e7`; it remains the initial repository commit and is not a delivery target.
+- Issue #4 remains open. Its acceptance criteria require trustworthy, explicitly unavailable/stale states and no fabricated live metrics.
+- The current adapter catches `PermissionError`, `TypeError`, and `ValueError` from `load_metrics`, but does not catch an unexpected ordinary `Exception`. Such an exception can escape the WSGI boundary rather than returning the documented generic 503.
+- The focused test module currently has four tests and does not cover provider exception redaction or recovery.
+
+### QA execution status
+This run performed remote source inspection only. No checkout or Python interpreter was available through the GitHub read interface, and no workflow run is attached to the inspected develop head. Therefore **zero tests were executed**; this is not a passing QA result.
+
+### Next atomic implementation
+In `backend/manager_operational_metrics_wsgi.py`, add a final `except Exception` after the existing typed provider exceptions, returning only `503 Service Unavailable` with `{"error":"metrics_unavailable"}`. Do not catch `BaseException`. Extend `tests/test_manager_operational_metrics_wsgi.py` with:
+1. provider raises `RuntimeError("sensitive provider detail")` -> generic 503;
+2. response excludes the exception message and traceback;
+3. a subsequent request through the same app with a healthy provider returns 200;
+4. existing typed permission and invalid-result mappings remain unchanged.
+
+Run `python -m pytest -q tests/test_manager_operational_metrics_wsgi.py` and the repository's documented applicable suite in a checked-out environment before committing that code change. Keep the WSGI adapter private; this QA work does not satisfy deployment gates.
