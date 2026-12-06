@@ -30,6 +30,7 @@ class OfflinePaymentSimulator:
         self._lock = RLock()
         self._payments = {}
         self._idempotency = {}
+        self._refund_idempotency = {}
         self._sequence = 0
 
     def authorize(self, *, venue_id: str, amount_cents: int, currency: str = "EUR", idempotency_key: str) -> Payment:
@@ -57,11 +58,21 @@ class OfflinePaymentSimulator:
     def capture(self, *, payment_id: str, venue_id: str) -> Payment:
         return self._transition(payment_id, venue_id, PaymentState.AUTHORIZED, PaymentState.CAPTURED)
 
-    def refund(self, *, payment_id: str, venue_id: str, amount_cents: int) -> Payment:
+    def refund(self, *, payment_id: str, venue_id: str, amount_cents: int, idempotency_key: str) -> Payment:
+        if not isinstance(idempotency_key, str) or not idempotency_key.strip():
+            raise PaymentError("refund idempotency_key is required")
         if isinstance(amount_cents, bool) or not isinstance(amount_cents, int) or amount_cents <= 0:
             raise PaymentError("refund amount must be a positive integer")
         with self._lock:
             payment = self._owned(payment_id, venue_id)
+            operation_key = (venue_id, payment_id, idempotency_key)
+            fingerprint = (amount_cents,)
+            previous = self._refund_idempotency.get(operation_key)
+            if previous is not None:
+                old_fingerprint, result = previous
+                if old_fingerprint != fingerprint:
+                    raise PaymentError("refund idempotency key reused with different request")
+                return result
             if payment.state not in (PaymentState.CAPTURED, PaymentState.REFUNDED):
                 raise PaymentError("only captured payments can be refunded")
             total = payment.refunded_cents + amount_cents
@@ -70,6 +81,7 @@ class OfflinePaymentSimulator:
             state = PaymentState.REFUNDED if total == payment.amount_cents else PaymentState.CAPTURED
             updated = Payment(payment.payment_id, payment.venue_id, payment.amount_cents, payment.currency, state, total)
             self._payments[payment_id] = updated
+            self._refund_idempotency[operation_key] = (fingerprint, updated)
             return updated
 
     def _transition(self, payment_id, venue_id, expected, target):
