@@ -23,6 +23,10 @@ class OperationalStats:
     occupied_tables: Metric
     captured_sales_cents: Metric
 
+def _require_aware(value: datetime, field: str) -> None:
+    if value.tzinfo is None or value.utcoffset() is None:
+        raise ValueError(f"{field} must be timezone-aware")
+
 def _metric(value: int, *, source: str, as_of: datetime | None) -> Metric:
     return Metric(value, "available", source, as_of)
 
@@ -30,6 +34,11 @@ def unavailable(source: str | None = None) -> Metric:
     return Metric(None, "unavailable", source, None)
 
 def aggregate_operational_stats(*, venue_id: str, generated_at: datetime, clocked_in_staff: Optional[Iterable[object]], scheduled_staff: Optional[Iterable[object]], upcoming_shifts: Optional[Iterable[object]], pending_requests: Optional[Iterable[object]], accepted_orders: Optional[Iterable[object]], open_kitchen_tickets: Optional[Iterable[object]], occupied_tables: Optional[Iterable[object]], captured_sales_cents: Optional[int], source: str = "synthetic", source_as_of: datetime | None = None) -> OperationalStats:
+    _require_aware(generated_at, "generated_at")
+    if source_as_of is not None:
+        _require_aware(source_as_of, "source_as_of")
+    if captured_sales_cents is not None and (not isinstance(captured_sales_cents, int) or isinstance(captured_sales_cents, bool) or captured_sales_cents < 0):
+        raise ValueError("captured_sales_cents must be a non-negative integer")
     def count(records: Optional[Iterable[object]]) -> Metric:
         if records is None:
             return unavailable(source)
