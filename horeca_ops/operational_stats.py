@@ -34,6 +34,8 @@ def unavailable(source: str | None = None) -> Metric:
     return Metric(None, "unavailable", source, None)
 
 def aggregate_operational_stats(*, venue_id: str, generated_at: datetime, clocked_in_staff: Optional[Iterable[object]], scheduled_staff: Optional[Iterable[object]], upcoming_shifts: Optional[Iterable[object]], pending_requests: Optional[Iterable[object]], accepted_orders: Optional[Iterable[object]], open_kitchen_tickets: Optional[Iterable[object]], occupied_tables: Optional[Iterable[object]], captured_sales_cents: Optional[int], source: str = "synthetic", source_as_of: datetime | None = None) -> OperationalStats:
+    if not isinstance(venue_id, str) or not venue_id.strip():
+        raise ValueError("venue_id must be a non-empty string")
     _require_aware(generated_at, "generated_at")
     if source_as_of is not None:
         _require_aware(source_as_of, "source_as_of")
