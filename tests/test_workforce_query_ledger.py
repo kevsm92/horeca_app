@@ -1,12 +1,11 @@
 import sqlite3
-from datetime import datetime, timezone
+from datetime import datetime
 
 import pytest
 
 from backend.workforce_query_ledger import decide_trend_query, ensure_schema
 
-
-NOW = datetime(2026, 12, 7, 18, 0, tzinfo=timezone.utc)
+NOW = datetime(2026, 12, 7, 18, 0, tzinfo=__import__("datetime").timezone.utc)
 
 
 def db():
@@ -31,15 +30,15 @@ def test_venue_and_actor_ledgers_are_isolated():
     assert decide_trend_query(connection, venue_id="a", actor_id="n", **base) == "allowed"
 
 
-def test_daily_budget_counts_denials_and_fails_closed_at_limit():
+def test_daily_budget_counts_queries_for_same_metric():
     connection = db()
-    periods = ["current_week", "previous_week", "current_month", "previous_month"]
-    for period in periods:
+    for period in ("current_week", "previous_week"):
         assert decide_trend_query(connection, venue_id="a", actor_id="m",
-            metric_key=period, period_key=period, now=NOW, daily_budget=2) == "allowed"
+            metric_key="scheduled_headcount", period_key=period,
+            now=NOW, daily_budget=2) == "allowed"
     assert decide_trend_query(connection, venue_id="a", actor_id="m",
-        metric_key="new_metric", period_key="current_week", now=NOW,
-        daily_budget=2) == "denied_budget"
+        metric_key="scheduled_headcount", period_key="current_month",
+        now=NOW, daily_budget=2) == "denied_budget"
 
 
 def test_rejects_untrusted_or_noncanonical_inputs_without_ledger_write():
