@@ -38,3 +38,8 @@ def test_rejects_invalid_captured_sales(value):
 def test_accepts_zero_and_integer_cents():
     assert aggregate_operational_stats(**args(captured_sales_cents=0)).captured_sales_cents.value == 0
     assert aggregate_operational_stats(**args(captured_sales_cents=12345)).captured_sales_cents.value == 12345
+
+@pytest.mark.parametrize("venue_id", ["", "   ", None, 42])
+def test_rejects_missing_or_invalid_venue_scope(venue_id):
+    with pytest.raises(ValueError, match="venue_id must be a non-empty string"):
+        aggregate_operational_stats(**args(venue_id=venue_id))
