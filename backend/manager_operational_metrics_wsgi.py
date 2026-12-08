@@ -128,6 +128,10 @@ def make_app(*, resolve_session, load_metrics, timezone_name="Europe/Brussels"):
             return respond("403 Forbidden", {"error": "forbidden"})
         except (TypeError, ValueError):
             return respond("503 Service Unavailable", {"error": "metrics_unavailable"})
+        except Exception:
+            # Do not leak provider details or turn unexpected storage failures
+            # into an unhandled WSGI exception or partial KPI response.
+            return respond("503 Service Unavailable", {"error": "metrics_unavailable"})
 
         return respond(
             "200 OK",
