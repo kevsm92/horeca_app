@@ -68,8 +68,31 @@ class OfflineFakeAdapter:
         if not isinstance(envelope.payload, dict):
             raise ValueError("payload must be an object")
         forbidden = {"password", "token", "authorization", "payment_card", "secret"}
-        if forbidden.intersection(k.lower() for k in envelope.payload if isinstance(k, str)):
-            raise ValueError("sensitive fields are not permitted in event payload")
+
+        def inspect(value):
+            if isinstance(value, dict):
+                for key, child in value.items():
+                    if not isinstance(key, str):
+                        raise ValueError("payload object keys must be strings")
+                    if key.lower() in forbidden:
+                        raise ValueError("sensitive fields are not permitted in event payload")
+                    inspect(child)
+            elif isinstance(value, list):
+                for child in value:
+                    inspect(child)
+            elif value is None or isinstance(value, (str, bool, int)):
+                return
+            elif isinstance(value, float):
+                if not __import__("math").isfinite(value):
+                    raise ValueError("payload numbers must be finite")
+            else:
+                raise ValueError("payload must contain JSON-compatible values only")
+
+        inspect(envelope.payload)
+        try:
+            json.dumps(envelope.payload, allow_nan=False)
+        except (TypeError, ValueError):
+            raise ValueError("payload must contain JSON-compatible values only")
 
     def execute(self, operation, envelope, *, idempotency_key, authorized_venue_id):
         self._validate(envelope)
