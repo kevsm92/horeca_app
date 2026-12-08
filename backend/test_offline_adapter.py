@@ -53,6 +53,24 @@ class OfflineAdapterTests(unittest.TestCase):
                                  idempotency_key="key-1", authorized_venue_id="venue-a")
         self.assertEqual(self.adapter.captured_count, 0)
 
+    def test_sensitive_fields_are_rejected_when_nested(self):
+        with self.assertRaisesRegex(ValueError, "sensitive"):
+            self.adapter.execute(
+                "capture_fixture", event({"metadata": [{"nested": {"Authorization": "x"}}]}),
+                idempotency_key="key-1", authorized_venue_id="venue-a",
+            )
+        self.assertEqual(self.adapter.captured_count, 0)
+
+    def test_non_json_and_non_finite_payload_values_are_rejected(self):
+        for payload in ({"amount": float("nan")}, {"amount": object()}):
+            with self.subTest(payload=type(payload["amount"]).__name__):
+                with self.assertRaisesRegex(ValueError, "payload"):
+                    self.adapter.execute(
+                        "capture_fixture", event(payload),
+                        idempotency_key="key-1", authorized_venue_id="venue-a",
+                    )
+        self.assertEqual(self.adapter.captured_count, 0)
+
     def test_missing_idempotency_key_is_rejected(self):
         with self.assertRaisesRegex(ValueError, "idempotency_key"):
             self.adapter.execute("capture_fixture", event(),
