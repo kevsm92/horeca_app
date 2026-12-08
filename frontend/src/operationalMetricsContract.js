@@ -12,7 +12,21 @@ export class OperationalMetricsContractError extends Error {
 }
 const fail=()=>{throw new OperationalMetricsContractError();};
 const record=v=>v!==null&&typeof v==='object'&&!Array.isArray(v);
-const instant=v=>typeof v==='string'&&/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?(?:Z|[+-]\d\d:\d\d)$/.test(v)&&Number.isFinite(Date.parse(v));
+// Date.parse alone normalizes some impossible dates (for example February 30).
+// Validate calendar and clock components before accepting an ISO-8601 instant.
+const INSTANT_PATTERN=/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.\d+)?(Z|([+-])(\d{2}):(\d{2}))$/;
+const instant=v=>{
+  if(typeof v!=='string')return false;
+  const match=INSTANT_PATTERN.exec(v);
+  if(!match)return false;
+  const [,year,month,day,hour,minute,second,zone,,offsetHour,offsetMinute]=match;
+  const datePart=`${year}-${month}-${day}`;
+  const calendarDate=new Date(`${datePart}T00:00:00.000Z`);
+  if(!Number.isFinite(calendarDate.getTime())||calendarDate.toISOString().slice(0,10)!==datePart)return false;
+  if(Number(hour)>23||Number(minute)>59||Number(second)>59)return false;
+  if(zone!=='Z'&&(Number(offsetHour)>23||Number(offsetMinute)>59))return false;
+  return Number.isFinite(Date.parse(v));
+};
 function validTimezone(value){
   if(typeof value!=='string'||!value.trim())return false;
   try { new Intl.DateTimeFormat('en',{timeZone:value}); return true; }
