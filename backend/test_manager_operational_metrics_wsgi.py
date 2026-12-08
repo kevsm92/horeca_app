@@ -127,6 +127,21 @@ class ManagerOperationalMetricsWsgiTests(unittest.TestCase):
         self.assertEqual(statuses, ["503 Service Unavailable"])
         self.assertEqual(json.loads(b"".join(response)), {"error": "session_unavailable"})
 
+    def test_unexpected_metrics_loader_failure_fails_closed(self):
+        def broken_loader(_venue_id, _range_name):
+            raise RuntimeError("sensitive database detail")
+
+        app = make_app(resolve_session=lambda _env: self.principal(), load_metrics=broken_loader)
+        statuses = []
+        response = app(
+            {"PATH_INFO": "/api/v1/manager/operational-metrics", "REQUEST_METHOD": "GET", "QUERY_STRING": ""},
+            lambda status, headers: statuses.append(status),
+        )
+        self.assertEqual(statuses, ["503 Service Unavailable"])
+        payload = json.loads(b"".join(response))
+        self.assertEqual(payload, {"error": "metrics_unavailable"})
+        self.assertNotIn("sensitive", str(payload))
+
     def test_cross_venue_metrics_result_fails_closed(self):
         def wrong_venue_loader(_venue_id, _range_name):
             return OperationalStats(
