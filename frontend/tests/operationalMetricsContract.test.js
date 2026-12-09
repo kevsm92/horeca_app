@@ -17,3 +17,29 @@ test('rejects impossible calendar dates and out-of-range clock or offset fields'
   const payload=valid();payload.kpis.scheduled_staff.as_of='2026-02-29T09:00:00Z';
   assert.throws(()=>parse(payload),OperationalMetricsContractError);
 });
+
+import {HISTORICAL_VIEW_STATES,historicalViewMessage,historicalViewAccessibility,historicalConnectionNotice} from '../src/historicalViewState.js';
+
+test('all manager historical states have explicit immutable messages',()=>{
+  assert.deepEqual(HISTORICAL_VIEW_STATES,['unavailable','loading','empty','error','stale','forbidden']);
+  for(const state of HISTORICAL_VIEW_STATES){const message=historicalViewMessage(state);assert.equal(message.state,state);assert.ok(message.title.length>0&&message.detail.length>0);assert.equal(Object.isFrozen(message),true);}
+});
+test('only loading historical state is announced as busy',()=>{
+  for(const state of HISTORICAL_VIEW_STATES)assert.equal(historicalViewAccessibility(state).busy,state==='loading');
+});
+test('error and forbidden historical states use assertive alert semantics',()=>{
+  for(const state of ['error','forbidden'])assert.deepEqual(historicalViewAccessibility(state),{role:'alert',busy:false,live:'assertive'});
+});
+test('other historical states use polite status semantics',()=>{
+  for(const state of ['unavailable','loading','empty','stale'])assert.deepEqual(historicalViewAccessibility(state),{role:'status',busy:state==='loading',live:'polite'});
+});
+test('retry is offered only for recoverable historical error and stale states',()=>{
+  for(const state of HISTORICAL_VIEW_STATES)assert.equal(historicalViewMessage(state).retry,['error','stale'].includes(state));
+});
+test('historical presentation states never imply that an authenticated request occurred',()=>{
+  assert.match(historicalConnectionNotice('unavailable'),/not connected/);
+  for(const state of HISTORICAL_VIEW_STATES.filter(value=>value!=='unavailable'))assert.match(historicalConnectionNotice(state),/No authenticated Python API request was made/);
+});
+test('unknown historical states fail closed',()=>{
+  for(const helper of [historicalViewMessage,historicalViewAccessibility,historicalConnectionNotice]){assert.throws(()=>helper('ready'),TypeError);assert.throws(()=>helper(null),TypeError);}
+});
