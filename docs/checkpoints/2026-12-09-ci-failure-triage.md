@@ -37,3 +37,23 @@ Retrieve the full log for run `48232782565` and isolate the first failing pytest
 ## Constraints
 
 €0 additional spend; synthetic data only; no live payment, supplier, customer or staff operations; no external account or credential creation; no deployment. `main` remains unchanged.
+
+## Follow-up evidence — 2026-12-09 09:56 Europe/Brussels
+
+A second read-only check of the current branch head found a newer failed run:
+
+- Current `develop` head: `1b2ba8f509cebaa812ff1366aeadb21ff79d91d4`.
+- Actions run: [48256280202](https://github.com/kevsm92/horeca_app/actions/runs/48256280202), run number 26, pull-request event, same head SHA.
+- Job: [148138685241](https://github.com/kevsm92/horeca_app/actions/runs/48256280202/job/148138685241).
+- Checkout, Python setup and pytest installation: success.
+- `Run repository Python tests`: failure; job conclusion: failure.
+- The job timeline shows the test step completed in approximately one second. This timing is a diagnostic clue only; it does not establish whether collection, import, assertion or another failure caused the exit.
+- The connector's job response does not include step stdout/stderr. The exact failing test, traceback and count remain unknown.
+
+### Next bounded action
+
+Retrieve the Actions log archive for run `48256280202` (or inspect the run's raw log output in GitHub), record the first actionable traceback, and reproduce against this exact SHA with Python 3.12. Do not modify the workflow to hide or skip failures. Do not infer a root cause from the short duration.
+
+### Checkpoint status
+
+This is evidence-only triage. No tests were executed in a local checkout during this run; no source fix is justified without the missing failure output. No deployment, external service, real data or spending occurred. `main` remains unchanged.
