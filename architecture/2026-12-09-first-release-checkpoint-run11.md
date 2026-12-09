@@ -10,7 +10,7 @@ This is a release-readiness checkpoint, not a release approval. The remote `deve
 - Run head: `0861e036eb87de4a8ba895d7475b983ebafd214e`, branch `develop`.
 - Run completed 2026-12-09 17:57:20 UTC with conclusion **failure**.
 - Checkout, Python setup, and pytest installation succeeded; the `Run repository Python tests` step failed.
-- This is a second observed failing full-suite invocation after run [48355449431](https://github.com/kevsm92/horeca_app/actions/runs/48355449431) on parent `3057e85715809c00df27739d6bc902cc98513b74), which also failed at the pytest step.
+- This is a second observed failing full-suite invocation after run [48355449431](https://github.com/kevsm92/horeca_app/actions/runs/48355449431) on parent `3057e85715809c00df27739d6bc902cc98513b74`), which also failed at the pytest step.
 - No passing-test count or root-cause traceback is exposed by the job metadata read. Do not infer the current failure is identical to the earlier 20 collection errors. The full log must be retrieved and inspected before making a repair.
 
 ## Verified implementation status
