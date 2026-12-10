@@ -44,10 +44,29 @@ def origin_is_allowed(origin: str | None, allowed_origins: set[str] | frozenset[
             return False
         if parsed.path or parsed.query or parsed.fragment:
             return False
-        # Reject malformed ports and normalize the default HTTPS port.
         port = parsed.port
         host = parsed.hostname.lower()
         normalized = f"https://{host}" if port in (None, 443) else f"https://{host}:{port}"
     except (ValueError, UnicodeError):
         return False
     return normalized in allowed_origins
+
+
+def session_cookie_header(token: str, max_age_seconds: int) -> str:
+    """Serialize the production host-only session cookie; never accept caller flags."""
+    if not isinstance(token, str) or not token or any(
+        c not in "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_-"
+        for c in token
+    ):
+        raise ValueError("session token must be URL-safe base64 text")
+    if isinstance(max_age_seconds, bool) or not isinstance(max_age_seconds, int) or max_age_seconds <= 0:
+        raise ValueError("max_age_seconds must be a positive integer")
+    return (
+        f"__Host-horeca_session={token}; Path=/; Max-Age={max_age_seconds}; "
+        "Secure; HttpOnly; SameSite=Lax"
+    )
+
+
+def clear_session_cookie_header() -> str:
+    """Expire the same host-only cookie using identical security attributes."""
+    return "__Host-horeca_session=; Path=/; Max-Age=0; Secure; HttpOnly; SameSite=Lax"

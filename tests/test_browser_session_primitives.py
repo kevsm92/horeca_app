@@ -3,9 +3,11 @@ import re
 import pytest
 
 from browser_session_primitives import (
+    clear_session_cookie_header,
     csrf_token_matches,
     new_session_token,
     origin_is_allowed,
+    session_cookie_header,
     token_digest,
 )
 
@@ -57,3 +59,30 @@ def test_origin_rejects_invalid_port_and_query():
     allowed = {"https://app.example.test"}
     assert not origin_is_allowed("https://app.example.test:bad", allowed)
     assert not origin_is_allowed("https://app.example.test?x=1", allowed)
+
+
+def test_cookie_is_host_only_secure_and_not_configurable_by_caller():
+    header = session_cookie_header("Abc_123-xyz", 3600)
+    assert header == (
+        "__Host-horeca_session=Abc_123-xyz; Path=/; Max-Age=3600; "
+        "Secure; HttpOnly; SameSite=Lax"
+    )
+    assert "Domain=" not in header
+
+
+@pytest.mark.parametrize("token", ["", "bad; Secure=false", "a=b", "token\r\nX-Evil: yes"])
+def test_cookie_rejects_injection(token):
+    with pytest.raises(ValueError):
+        session_cookie_header(token, 60)
+
+
+@pytest.mark.parametrize("age", [0, -1, True, 1.5, "60"])
+def test_cookie_rejects_invalid_lifetime(age):
+    with pytest.raises(ValueError):
+        session_cookie_header("valid_token", age)
+
+
+def test_cookie_clear_uses_same_scope_and_security_attributes():
+    assert clear_session_cookie_header() == (
+        "__Host-horeca_session=; Path=/; Max-Age=0; Secure; HttpOnly; SameSite=Lax"
+    )
