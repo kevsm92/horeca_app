@@ -1,0 +1,113 @@
+"""Venue-scoped staff availability requests (domain-only; no HTTP exposure).
+
+Availability is a preference, never a published shift or a clock/presence event.
+Callers must persist the returned request and event atomically and enforce
+idempotency on event_id. All timestamps are timezone-aware and normalized UTC.
+"""
+from datetime import timezone
+
+STATUSES = frozenset({"pending", "accepted", "declined", "withdrawn"})
+REVIEW_CAPABILITY = "staff.availability.review"
+
+
+def submit_availability(*, venue_id, staff_id, principal, starts_at, ends_at,
+                        request_id, event_id, occurred_at):
+    """Create a pending request for the authenticated employee's own identity."""
+    if not getattr(principal, "authenticated", False):
+        raise PermissionError("authentication required")
+    if not venue_id or venue_id != getattr(principal, "venue_id", None):
+        raise PermissionError("venue scope mismatch")
+    if staff_id != getattr(principal, "staff_id", None):
+        raise PermissionError("employees may submit only their own availability")
+    if not all(isinstance(v, str) and v.strip() for v in (staff_id, request_id, event_id)):
+        raise ValueError("stable identifiers required")
+    for value in (starts_at, ends_at, occurred_at):
+        if value.tzinfo is None or value.utcoffset() is None:
+            raise ValueError("timezone-aware timestamps required")
+    start, end = starts_at.astimezone(timezone.utc), ends_at.astimezone(timezone.utc)
+    if end <= start:
+        raise ValueError("availability interval must be positive")
+    if (end - start).total_seconds() > 31 * 86400:
+        raise ValueError("availability interval exceeds 31 days")
+    request = {
+        "request_id": request_id, "venue_id": venue_id, "staff_id": staff_id,
+        "starts_at": start.isoformat(), "ends_at": end.isoformat(),
+        "status": "pending", "revision": 1,
+    }
+    event = {
+        "event_id": event_id, "request_id": request_id, "venue_id": venue_id,
+        "staff_id": staff_id, "action": "submitted",
+        "actor_id": getattr(principal, "actor_id", None),
+        "occurred_at": occurred_at.astimezone(timezone.utc).isoformat(),
+        "revision": 1,
+    }
+    if not event["actor_id"]:
+        raise PermissionError("authenticated actor identity required")
+    return request, event
+
+
+def review_availability(*, request, principal, decision, expected_revision,
+                        event_id, occurred_at):
+    """Manager decision with venue RBAC and optimistic concurrency."""
+    if not getattr(principal, "authenticated", False):
+        raise PermissionError("authentication required")
+    if principal.venue_id != request.get("venue_id"):
+        raise PermissionError("venue scope mismatch")
+    if getattr(principal, "role", None) not in ("manager", "owner", "hr_manager"):
+        raise PermissionError("manager role required")
+    if REVIEW_CAPABILITY not in getattr(principal, "capabilities", frozenset()):
+        raise PermissionError("availability review capability required")
+    if decision not in ("accepted", "declined"):
+        raise ValueError("decision must be accepted or declined")
+    revision = request.get("revision")
+    if isinstance(revision, bool) or not isinstance(revision, int) or revision < 1:
+        raise ValueError("invalid request revision")
+    if isinstance(expected_revision, bool) or expected_revision != revision:
+        raise RuntimeError("availability revision conflict")
+    if request.get("status") != "pending":
+        raise ValueError("only pending requests may be reviewed")
+    if not isinstance(event_id, str) or not event_id.strip():
+        raise ValueError("event id required")
+    if occurred_at.tzinfo is None or occurred_at.utcoffset() is None:
+        raise ValueError("timezone-aware server timestamp required")
+    actor_id = getattr(principal, "actor_id", None)
+    if not actor_id:
+        raise PermissionError("authenticated actor identity required")
+    updated = dict(request, status=decision, revision=revision + 1)
+    event = {
+        "event_id": event_id, "request_id": request["request_id"],
+        "venue_id": request["venue_id"], "staff_id": request["staff_id"],
+        "action": decision, "actor_id": actor_id,
+        "occurred_at": occurred_at.astimezone(timezone.utc).isoformat(),
+        "revision": revision + 1,
+    }
+    return updated, event
+
+
+def withdraw_availability(*, request, principal, expected_revision, event_id,
+                          occurred_at):
+    """Employee may withdraw own pending request; reviewed requests are immutable."""
+    if not getattr(principal, "authenticated", False):
+        raise PermissionError("authentication required")
+    if principal.venue_id != request.get("venue_id"):
+        raise PermissionError("venue scope mismatch")
+    if principal.staff_id != request.get("staff_id"):
+        raise PermissionError("employees may withdraw only their own request")
+    revision = request.get("revision")
+    if isinstance(revision, bool) or expected_revision != revision:
+        raise RuntimeError("availability revision conflict")
+    if request.get("status") != "pending":
+        raise ValueError("only pending requests may be withdrawn")
+    if not isinstance(event_id, str) or not event_id.strip():
+        raise ValueError("event id required")
+    if occurred_at.tzinfo is None or occurred_at.utcoffset() is None:
+        raise ValueError("timezone-aware server timestamp required")
+    updated = dict(request, status="withdrawn", revision=revision + 1)
+    event = {
+        "event_id": event_id, "request_id": request["request_id"],
+        "venue_id": request["venue_id"], "staff_id": request["staff_id"],
+        "action": "withdrawn", "actor_id": principal.actor_id,
+        "occurred_at": occurred_at.astimezone(timezone.utc).isoformat(),
+        "revision": revision + 1,
+    }
+    return updated, event
