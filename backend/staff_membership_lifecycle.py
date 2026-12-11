@@ -71,5 +71,7 @@ def transition_membership(*, membership, principal, target_state,
         "actor_id": actor_id,
         "occurred_at": occurred_at.astimezone(timezone.utc).isoformat(),
         "reason_category": reason_category,
+        # Explicit transaction-layer instruction; this pure function does not revoke sessions.
+        "sessions_revocation_required": target_state == "inactive",
     }
     return updated, event

@@ -28,6 +28,7 @@ class MembershipLifecycleTests(unittest.TestCase):
         self.assertEqual((event["from_state"], event["to_state"]), ("pending", "active"))
         self.assertEqual(event["actor_id"], "manager-fictional")
         self.assertTrue(event["occurred_at"].endswith("+00:00"))
+        self.assertFalse(event["sessions_revocation_required"])
 
     def test_cross_venue_and_missing_capability_denied(self):
         with self.assertRaises(PermissionError):
@@ -58,6 +59,7 @@ class MembershipLifecycleTests(unittest.TestCase):
             occurred_at=self.now, reason_category="left")
         self.assertEqual(updated["status"], "inactive")
         self.assertEqual(event["reason_category"], "left")
+        self.assertTrue(event["sessions_revocation_required"])
 
     def test_reactivation_and_direct_inactive_creation_rejected(self):
         inactive = dict(self.member, status="inactive", revision=2)
