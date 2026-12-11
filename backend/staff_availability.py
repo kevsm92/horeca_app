@@ -57,6 +57,8 @@ def review_availability(*, request, principal, decision, expected_revision,
         raise PermissionError("manager role required")
     if REVIEW_CAPABILITY not in getattr(principal, "capabilities", frozenset()):
         raise PermissionError("availability review capability required")
+    if getattr(principal, "staff_id", None) == request.get("staff_id"):
+        raise PermissionError("request owner cannot review their own availability")
     if decision not in ("accepted", "declined"):
         raise ValueError("decision must be accepted or declined")
     revision = request.get("revision")
