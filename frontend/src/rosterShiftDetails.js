@@ -7,3 +7,8 @@ export function rosterShiftDescription(person, day, shift) {
   if (!person || !day || !shift || typeof shift.time !== 'string') throw new TypeError('Missing planned shift');
   return `${person.name} (${person.role}), ${day.day} ${day.date}: ${shift.time}. Scheduled only; actual attendance unknown. Fictional data; no changes saved.`;
 }
+
+export function closeRosterShiftDetailsOnEscape(current, shiftKey, eventKey) {
+  if (eventKey !== 'Escape') return current;
+  return current === shiftKey ? null : current;
+}
