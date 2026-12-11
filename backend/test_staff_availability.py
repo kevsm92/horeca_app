@@ -49,6 +49,16 @@ class AvailabilityTests(unittest.TestCase):
         self.assertEqual((accepted["status"], accepted["revision"]), ("accepted", 2))
         self.assertEqual(event["actor_id"], "manager-1")
 
+    def test_request_owner_cannot_review_own_availability(self):
+        request, _ = self.submit()
+        self_reviewing_manager = SimpleNamespace(authenticated=True, venue_id="v1",
+            staff_id="staff-1", role="manager", actor_id="manager-1",
+            capabilities=frozenset({"staff.availability.review"}))
+        with self.assertRaisesRegex(PermissionError, "own availability"):
+            review_availability(request=request, principal=self_reviewing_manager,
+                decision="accepted", expected_revision=1, event_id="evt-self",
+                occurred_at=self.now)
+
     def test_cross_venue_and_missing_capability_denied(self):
         request, _ = self.submit()
         other = SimpleNamespace(**{**vars(self.manager), "venue_id": "v2"})
