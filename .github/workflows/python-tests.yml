@@ -24,4 +24,4 @@ jobs:
       - name: Install test runner
         run: python -m pip install --disable-pip-version-check pytest
       - name: Run repository Python tests
-        run: python -m pytest -q
+        run: python -m pytest -vv --tb=long
