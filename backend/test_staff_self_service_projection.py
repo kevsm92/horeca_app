@@ -17,7 +17,7 @@ class SelfServiceProjectionTests(unittest.TestCase):
             {"venue_id":"v1","staff_id":"s2","shift_id":"other","starts_at":"x","ends_at":"y"},
             {"venue_id":"v2","staff_id":"s1","shift_id":"foreign","starts_at":"x","ends_at":"y"},
         ]
-        self.now = datetime(2026,12,10,8,tzinfo=timezone.utc)
+        self.now = datetime(2026,12,11,7,tzinfo=timezone.utc)
 
     def call_projection(self, **kw):
         args = dict(principal=self.principal, venue_id="v1", staff_id="s1",
@@ -47,6 +47,26 @@ class SelfServiceProjectionTests(unittest.TestCase):
         self.principal.authenticated = True
         with self.assertRaises(PermissionError): self.call_projection(venue_id="v2")
         with self.assertRaises(PermissionError): self.call_projection(staff_id="s2")
+
+    def test_upcoming_shifts_are_future_only_and_sorted_by_absolute_time(self):
+        shifts = [
+            {"venue_id":"v1","staff_id":"s1","shift_id":"later",
+             "starts_at":"2026-12-11T12:00:00+01:00","ends_at":"2026-12-11T20:00:00+01:00"},
+            {"venue_id":"v1","staff_id":"s1","shift_id":"earlier",
+             "starts_at":"2026-12-11T07:30:00Z","ends_at":"2026-12-11T15:30:00Z"},
+            {"venue_id":"v1","staff_id":"s1","shift_id":"past",
+             "starts_at":"2026-12-11T06:59:00Z","ends_at":"2026-12-11T07:30:00Z"},
+        ]
+        result = self.call_projection(shifts=shifts)
+        self.assertEqual([x["shift_id"] for x in result["upcoming_shifts"]],
+                         ["earlier", "later"])
+
+    def test_shift_timestamps_must_be_timezone_aware(self):
+        shifts = [{"venue_id":"v1","staff_id":"s1","shift_id":"bad",
+                   "starts_at":"2026-12-11T09:00:00",
+                   "ends_at":"2026-12-11T17:00:00Z"}]
+        with self.assertRaisesRegex(ValueError, "timezone"):
+            self.call_projection(shifts=shifts)
 
     def test_profile_must_be_owned(self):
         with self.assertRaises(PermissionError):
