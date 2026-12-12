@@ -5,6 +5,13 @@ from datetime import datetime
 from manager_dashboard_snapshot import METRICS
 
 
+def _spreadsheet_safe_text(value):
+    """Neutralise formula-leading text before spreadsheet applications open CSV."""
+    if isinstance(value, str) and value.startswith(("=", "+", "-", "@", "\\t", "\\r")):
+        return "'" + value
+    return value
+
+
 def export_dashboard_csv(*, principal, dashboard):
     if not getattr(principal, "authenticated", False) or getattr(principal, "role", None) not in ("manager", "owner"):
         raise PermissionError("manager access required")
@@ -37,7 +44,7 @@ def export_dashboard_csv(*, principal, dashboard):
             other = item.get("value") if money else item.get("value_cents")
             if other is not None or (item["status"] == "unavailable" and value is not None) or (item["status"] == "available" and (type(value) is not int or value < 0)):
                 raise ValueError("invalid metric value")
-            writer.writerow((venue, stamp, "offline_trusted_snapshots", key, item["status"], "" if value is None else value, "EUR_cents" if money else "count"))
+            writer.writerow((_spreadsheet_safe_text(venue), stamp, "offline_trusted_snapshots", key, item["status"], "" if value is None else value, "EUR_cents" if money else "count"))
     return output.getvalue()
 
 
