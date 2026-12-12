@@ -53,5 +53,9 @@ class BreakIntervalProjectionTests(unittest.TestCase):
                 self.event("staff-a", "BREAK_END", 10),
             ])
 
+    def test_unknown_event_kind_fails_closed(self):
+        with self.assertRaisesRegex(ValueError, "unsupported break event kind"):
+            project_break_intervals([self.event("staff-a", "CLOCK_OUT", 30)])
+
 if __name__ == "__main__":
     unittest.main()
