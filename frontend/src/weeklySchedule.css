@@ -1,0 +1,283 @@
+/* Screenshot-inspired dark emerald roster; all styles scoped to the component. */
+.roster-panel{min-width:0;background:#0b2022;color:#f0f7f6;border:1px solid #29504d;border-radius:14px;padding:20px;}
+.roster-heading,.roster-controls,.roster-footer{display:flex;align-items:center;gap:12px;flex-wrap:wrap;}
+.roster-heading,.roster-footer{justify-content:space-between;}
+.roster-heading h2{margin:0;font-size:1.35rem;}
+.roster-heading p,.roster-footer p{margin:6px 0;color:#b7cfce;font-size:.85rem;}
+.roster-controls{margin:18px 0;}
+.roster-controls button{background:#163435;border-color:#416361;min-height:44px;min-width:44px;}
+.roster-controls button:hover{background:#24514b;}
+.roster-action{background:#007e5e;border-color:#169e7b;color:#fff;font-weight:600;min-height:44px;}
+.roster-action:disabled{background:#16594a;border-color:#38665c;color:#b8d2cb;cursor:not-allowed;}
+.roster-scroll{overflow-x:auto;max-width:100%;border:1px solid #395553;border-radius:9px;}
+.roster-scroll:focus-visible{outline:3px solid #74e8c3;outline-offset:3px;}
+.roster-grid{width:100%;min-width:820px;border-collapse:separate;border-spacing:0;table-layout:fixed;}
+.roster-grid th,.roster-grid td{padding:10px;border-right:1px solid #34504e;border-bottom:1px solid #34504e;text-align:center;vertical-align:middle;}
+.roster-grid tr:last-child td,.roster-grid tbody tr:last-child th{border-bottom:0;}
+.roster-grid tr>*:last-child{border-right:0;}
+.roster-grid th{background:#132b2c;font-size:.9rem;}
+.roster-grid th:first-child{position:sticky;left:0;z-index:1;width:120px;text-align:left;}
+.roster-grid th small,.roster-shift small{display:block;margin-top:4px;font-size:.75rem;font-weight:500;}
+.roster-grid tbody th small{color:#62d8af;}
+.roster-grid thead small{color:#b7cfce;}
+.roster-shift{border-radius:6px;padding:10px 4px;min-height:54px;overflow-wrap:anywhere;}
+.roster-shift strong{font-size:.82rem;}
+.roster-shift.green{background:#174831;color:#a4f2be;}
+.roster-shift.blue{background:#173a54;color:#b9e2ff;}
+.roster-shift.gold{background:#443b21;color:#ffe2a0;}
+.roster-shift.cyan{background:#14454c;color:#a4f2f6;}
+.roster-off{font-size:.8rem;color:#a4bfbd;}
+.roster-footer{margin-top:18px;}
+.roster-footer p{max-width:62ch;}
+.roster-empty{padding:20px;background:#132b2c;border-radius:8px;}
+@media(max-width:700px){.roster-panel{padding:14px;}.roster-heading,.roster-footer{align-items:flex-start;}.roster-grid th:first-child{width:110px;}}
+@media(forced-colors:active){.roster-shift{border:1px solid CanvasText;}.roster-scroll:focus-visible{outline-color:Highlight;}}
+
+/* Reuse HORECA's existing navy/teal surfaces; shift colours remain semantic. */
+.roster-panel{background:linear-gradient(135deg,var(--horeca-panel-start,#12344a),var(--horeca-panel-end,#0d293d));border-color:var(--horeca-panel-border,#2d5269);color:var(--horeca-text,#edf5f8);}
+.roster-grid th{background:var(--horeca-roster-heading,#17384d);}
+.roster-controls button{background:var(--horeca-control,#17384d);border-color:var(--horeca-control-border,#34566c);}
+.roster-controls button:hover{background:var(--horeca-control-hover,#21566a);}
+.roster-action{background:var(--horeca-accent,#0d7c85);border-color:var(--horeca-accent-border,#229e9a);}
+.roster-date-label{font-size:.85rem;color:#b7cfdb;}
+.roster-controls input[type=date]{min-height:44px;max-width:100%;background:#0c273a;color:#fff;border:1px solid #385c72;border-radius:8px;padding:8px;color-scheme:dark;}
+.roster-controls input[type=date]:focus-visible{outline:3px solid #69e3e0;outline-offset:2px;}
+.roster-grid .roster-today{box-shadow:inset 0 0 0 2px #69e3e0;}
+@media(forced-colors:active){.roster-grid .roster-today{outline:2px solid Highlight;outline-offset:-2px;box-shadow:none;}}
+
+/* Responsive agenda alternative: shift details remain keyboard-operable and textual. */
+.roster-view-switch{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px;}
+.roster-view-switch button{min-height:44px;background:var(--horeca-control,#17384d);border-color:var(--horeca-control-border,#34566c);}
+.roster-view-switch button[aria-pressed=true]{background:var(--horeca-accent,#0d7c85);border-color:#69e3e0;font-weight:700;}
+.roster-agenda{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr));gap:12px;}
+.roster-agenda-day{min-width:0;border:1px solid #385c72;border-radius:10px;padding:12px;background:#0c273a;}
+.roster-agenda-day h3{font-size:1rem;margin:0 0 12px;}
+.roster-agenda-day ul{padding:0;margin:0;list-style:none;display:grid;gap:8px;}
+.roster-agenda-shift{width:100%;min-height:64px;text-align:left;display:grid;gap:3px;padding:10px 12px;border:1px solid #45677a;}
+.roster-agenda-shift span,.roster-agenda-shift small{display:block;}
+.roster-agenda-shift.green{background:#174831;color:#a4f2be;}
+.roster-agenda-shift.blue{background:#173a54;color:#b9e2ff;}
+.roster-agenda-shift.gold{background:#443b21;color:#ffe2a0;}
+.roster-agenda-shift.cyan{background:#14454c;color:#a4f2f6;}
+.roster-shift-detail{padding:10px 12px;border-left:3px solid #69e3e0;color:#edf5f8;font-size:.86rem;line-height:1.5;margin:4px 0 0;}
+@media(forced-colors:active){.roster-agenda-shift,.roster-view-switch button[aria-pressed=true]{border:2px solid Highlight;}}
+
+/* Keyboard-accessible shift detail buttons in the original weekly grid. */
+.roster-grid-shift{display:block;width:100%;border:1px solid transparent;text-align:center;cursor:pointer;font:inherit;}
+.roster-grid-shift:hover{filter:brightness(1.15);}
+.roster-grid-shift:focus-visible{outline:3px solid #69e3e0;outline-offset:2px;}
+.roster-grid-shift[aria-expanded=true]{border-color:#69e3e0;}
+.roster-grid-detail{padding:14px 16px;background:var(--horeca-panel-end,#0d293d);color:var(--horeca-text,#edf5f8);line-height:1.5;}
+@media(forced-colors:active){.roster-grid-shift{border:1px solid ButtonText;}.roster-grid-shift:focus-visible{outline-color:Highlight;}}
+
+/* Explicitly unsaved browser-only roster drafts; not the published schedule. */
+.roster-draft-form,.roster-drafts{margin:16px 0;padding:16px;border:1px solid var(--horeca-panel-border,#2d5269);border-radius:10px;background:var(--horeca-panel-end,#0d293d);}
+.roster-draft-form h3,.roster-drafts h3{margin:0 0 8px;}
+.roster-draft-form p{color:#b7cfdb;}
+.roster-draft-form{display:flex;flex-wrap:wrap;gap:12px;align-items:end;}
+.roster-draft-form h3,.roster-draft-form p{flex-basis:100%;}
+.roster-draft-form label{display:grid;gap:5px;flex:1 1 155px;}
+.roster-draft-form input,.roster-draft-form select{min-height:44px;min-width:0;padding:8px;background:#0c273a;color:#fff;border:1px solid #385c72;border-radius:8px;color-scheme:dark;}
+.roster-draft-form [role=alert]{color:#ffcf99;}
+.roster-drafts li{margin:8px 0;line-height:1.7;}
+.roster-drafts li button{margin-left:12px;}
+
+/* Week headers act as keyboard-accessible links to the corresponding day agenda. */
+.roster-day-link{display:block;width:100%;min-height:44px;padding:6px 2px;border:1px solid transparent;border-radius:6px;background:transparent;color:inherit;font:inherit;font-weight:inherit;cursor:pointer;}
+.roster-day-link:hover{background:var(--horeca-control-hover,#21566a);text-decoration:underline;}
+.roster-day-link:focus-visible{outline:3px solid #69e3e0;outline-offset:2px;}
+@media(forced-colors:active){.roster-day-link:focus-visible{outline-color:Highlight;}}
+
+/* Selected calendar day is distinct from the actual current day. */
+.roster-grid .roster-selected-day{background-color:var(--horeca-control-hover,#21566a);}
+.roster-grid thead .roster-selected-day .roster-day-link{border-color:#b1f3e9;}
+.roster-grid .roster-selected-day.roster-today{box-shadow:inset 0 0 0 2px #69e3e0;}
+@media(forced-colors:active){.roster-grid .roster-selected-day{outline:1px dashed Highlight;outline-offset:-3px;}.roster-grid thead .roster-selected-day .roster-day-link{border-color:Highlight;}}
+
+
+/* Keep draft actions usable on narrow touch screens and at 200% zoom. */
+.roster-drafts ul{padding-left:1.25rem;}
+.roster-drafts li,.roster-agenda-draft{overflow-wrap:anywhere;}
+.roster-drafts li button,.roster-agenda-draft button{
+  min-height:44px;
+  margin:4px 6px 4px 0;
+  padding:8px 12px;
+  border:1px solid var(--horeca-control-border,#34566c);
+  border-radius:7px;
+  background:var(--horeca-control,#17384d);
+  color:var(--horeca-text,#edf5f8);
+}
+.roster-drafts li button:focus-visible,.roster-agenda-draft button:focus-visible{
+  outline:3px solid #69e3e0;
+  outline-offset:2px;
+}
+.roster-agenda-draft{padding:8px;border:1px dashed #62869a;border-radius:8px;}
+.roster-agenda-draft small{display:block;color:#b7cfdb;}
+.roster-grid .roster-agenda-draft{margin:5px 0;text-align:left;}
+.roster-grid .roster-agenda-draft button{width:100%;margin:4px 0;}
+@media(max-width:700px){
+  .roster-drafts{padding:12px;}
+  .roster-drafts li button{margin:4px 6px 4px 0;}
+  .roster-draft-form label{flex-basis:100%;}
+  .roster-draft-form>button{flex:1 1 140px;min-height:44px;}
+}
+@media(forced-colors:active){
+  .roster-drafts li button,.roster-agenda-draft button{border-color:ButtonText;}
+  .roster-drafts li button:focus-visible,.roster-agenda-draft button:focus-visible{outline-color:Highlight;}
+}
+
+/* Seven-day agenda navigation stays usable without horizontal scrolling at high zoom. */
+.roster-agenda-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin:0 0 16px;}
+.roster-agenda-days button{min-width:0;min-height:60px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:8px 4px;border:1px solid var(--horeca-control-border,#34566c);border-radius:8px;background:var(--horeca-control,#17384d);color:var(--horeca-text,#edf5f8);cursor:pointer;}
+.roster-agenda-days button small{font-size:.75rem;color:#c6dce7;}
+.roster-agenda-days button[aria-current=date]{background:var(--horeca-accent,#0d7c85);border:2px solid #b1f3e9;font-weight:700;}
+/* Selection is independent of Today: preserve both indicators when they coincide. */
+.roster-agenda-days button[aria-pressed=true]{background:var(--horeca-control-hover,#21566a);box-shadow:inset 0 0 0 2px #e9bd72;font-weight:700;}
+.roster-agenda-days button[aria-current=date][aria-pressed=true]{background:var(--horeca-accent,#0d7c85);border-color:#b1f3e9;box-shadow:inset 0 0 0 2px #e9bd72;}
+@media(forced-colors:active){.roster-agenda-days button[aria-pressed=true]{outline:2px dashed Highlight;outline-offset:-5px;box-shadow:none;}}
+
+.roster-agenda-days button:focus-visible{outline:3px solid #69e3e0;outline-offset:2px;}
+.roster-agenda-today-label{font-size:.7rem;color:#b1f3e9;}
+@media(max-width:700px){.roster-agenda-days{grid-template-columns:repeat(4,minmax(0,1fr));}.roster-agenda-days button{min-height:56px;}}
+@media(forced-colors:active){.roster-agenda-days button[aria-current=date]{border-color:Highlight;}.roster-agenda-days button:focus-visible{outline-color:Highlight;}}
+
+/* Weekly counts distinguish illustrative plans from unpublished browser drafts. */
+.roster-week-summary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:0 0 16px;}
+.roster-week-summary>div{display:grid;gap:5px;min-width:0;padding:14px;border:1px solid var(--horeca-panel-border,#2d5269);border-radius:10px;background:var(--horeca-panel-end,#0d293d);}
+.roster-week-summary strong{font-size:1.5rem;font-variant-numeric:tabular-nums;color:#b1f3e9;}
+.roster-week-summary span{font-weight:600;}
+.roster-week-summary small{color:#b7cfdb;line-height:1.5;}
+@media(max-width:520px){.roster-week-summary{grid-template-columns:1fr;}}
+@media(forced-colors:active){.roster-week-summary>div{border-color:CanvasText;}.roster-week-summary strong{color:CanvasText;}}
+
+/* Compact seven-day trend: counts are fictional planned shifts, never attendance. */
+.roster-trend{margin:0 0 16px;padding:14px;border:1px solid var(--horeca-panel-border,#2d5269);border-radius:10px;background:var(--horeca-panel-end,#0d293d);}
+.roster-trend h3{margin:0 0 6px;font-size:1rem;}
+.roster-trend p{margin:0 0 12px;color:#b7cfdb;font-size:.85rem;line-height:1.5;}
+.roster-trend-bars{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:clamp(4px,1.5vw,14px);align-items:end;}
+.roster-trend-day{min-width:0;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:.82rem;font-variant-numeric:tabular-nums;}
+.roster-trend-day small{font-size:.72rem;color:#b7cfdb;text-align:center;}
+.roster-trend-value{font-weight:700;color:#b1f3e9;}
+.roster-trend-track{width:100%;max-width:52px;height:76px;background:#17384d;border:1px solid #42677a;border-radius:5px;display:flex;align-items:end;overflow:hidden;}
+.roster-trend-track span{display:block;width:100%;background:#25a6a5;min-height:0;}
+@media(max-width:520px){.roster-trend{padding:10px;}.roster-trend-track{height:54px;}.roster-trend-day{font-size:.72rem;}.roster-trend-day small{font-size:.64rem;}}
+@media(forced-colors:active){.roster-trend-track{border-color:CanvasText;}.roster-trend-track span{background:Highlight;}}
+
+/* The illustrative trend doubles as an accessible day-to-agenda selector. */
+.roster-trend-day{font:inherit;color:inherit;background:transparent;border:2px solid transparent;border-radius:8px;padding:4px 2px;cursor:pointer;}
+.roster-trend-day:hover{background:var(--horeca-control-hover,#21566a);}
+.roster-trend-day[aria-current=date]{border-color:#b1f3e9;}
+.roster-trend-day:focus-visible{outline:3px solid #69e3e0;outline-offset:2px;}
+@media(forced-colors:active){.roster-trend-day[aria-current=date]{border-color:Highlight;}.roster-trend-day:focus-visible{outline-color:Highlight;}}
+
+/* Text-table alternative for the illustrative staffing chart. */
+.roster-trend-data{margin-top:14px;border-top:1px solid var(--horeca-panel-border,#2d5269);padding-top:12px;}
+.roster-trend-data summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600;}
+.roster-trend-data summary:focus-visible,.roster-trend-data button:focus-visible{outline:3px solid #69e3e0;outline-offset:2px;}
+.roster-trend-data table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;}
+.roster-trend-data th,.roster-trend-data td{padding:9px 6px;text-align:left;border-bottom:1px solid #385c72;}
+.roster-trend-data button{min-height:44px;padding:8px 12px;background:var(--horeca-control,#17384d);border:1px solid var(--horeca-control-border,#34566c);}
+@media(max-width:520px){.roster-trend-data th,.roster-trend-data td{padding:8px 3px;font-size:.8rem;}.roster-trend-data button{padding:6px;}}
+@media(forced-colors:active){.roster-trend-data summary:focus-visible,.roster-trend-data button:focus-visible{outline-color:Highlight;}}
+
+/* Today is independent of the selected agenda date; both remain visible. */
+.roster-trend-day.roster-trend-today{border:2px solid #69e3e0;border-radius:8px;}
+/* The selected chart day is not necessarily today: keep both states visible. */
+.roster-trend-day[aria-pressed="true"]{background:var(--horeca-control-hover,#21566a);box-shadow:inset 0 0 0 2px #f6d48b;}
+.roster-trend-day[aria-pressed="true"].roster-trend-today{border-color:#69e3e0;box-shadow:inset 0 0 0 2px #f6d48b;}
+@media(forced-colors:active){.roster-trend-day[aria-pressed="true"]{outline:2px dashed Highlight;outline-offset:-4px;box-shadow:none;}.roster-trend-day[aria-pressed="true"].roster-trend-today{border-color:Highlight;outline-style:dashed;}}
+
+.roster-trend-today-label{font-size:.7rem;font-weight:700;color:#b1f3e9;}
+@media(forced-colors:active){.roster-trend-day.roster-trend-today{border-color:Highlight;}.roster-trend-today-label{color:CanvasText;}}
+
+/* Reversible local-only clear action: visible at narrow widths and keyboard accessible. */
+.roster-undo-clear{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:12px 0;padding:12px;border:1px solid #69e3e0;border-radius:8px;background:var(--horeca-panel-end,#0d293d);}
+.roster-undo-clear button{min-height:44px;padding:8px 12px;background:var(--horeca-control,#17384d);border:1px solid #69e3e0;color:var(--horeca-text,#edf5f8);}
+.roster-undo-clear button:focus-visible{outline:3px solid #69e3e0;outline-offset:3px;}
+@media(forced-colors:active){.roster-undo-clear,.roster-undo-clear button{border-color:CanvasText;}.roster-undo-clear button:focus-visible{outline-color:Highlight;}}
+
+/* Publishing is deliberately unavailable until the Python API authorizes writes. */
+.roster-publish-review{margin:12px 0;padding:14px;border:1px solid var(--horeca-panel-border,#2d5269);border-radius:10px;background:var(--horeca-panel-end,#0d293d);}
+.roster-publish-review h3{margin:0 0 8px;font-size:1rem;}
+.roster-publish-review p{margin:8px 0;color:var(--horeca-muted,#b7cfdb);line-height:1.5;}
+.roster-publish-review button:disabled{min-height:44px;padding:8px 14px;cursor:not-allowed;opacity:.75;border:1px solid var(--horeca-panel-border,#2d5269);}
+@media(forced-colors:active){.roster-publish-review,.roster-publish-review button:disabled{border-color:GrayText;}}
+
+/* Read-only publication review keeps fictional drafts legible at narrow widths. */
+.roster-publish-details{margin:12px 0;padding:12px;border:1px solid var(--horeca-panel-border,#2d5269);border-radius:8px;}
+.roster-publish-details summary{cursor:pointer;min-height:44px;padding:10px 4px;font-weight:600;}
+.roster-publish-details summary:focus-visible{outline:3px solid #69e3e0;outline-offset:2px;}
+.roster-publish-details ol{margin:8px 0;padding-left:1.5rem;}
+.roster-publish-details li{padding:7px 0;overflow-wrap:anywhere;}
+.roster-publish-details li span{display:block;font-size:.8rem;color:#b7cfdb;}
+.roster-publish-details p{font-size:.85rem;line-height:1.5;}
+@media(forced-colors:active){.roster-publish-details{border-color:CanvasText;}.roster-publish-details summary:focus-visible{outline-color:Highlight;}}
+
+/* Search only filters browser-memory draft review; no network requests. */
+.roster-review-filter{display:grid;gap:6px;max-width:28rem;margin:12px 0;font-weight:600;}
+.roster-review-filter input{width:100%;min-height:44px;padding:9px 12px;border:1px solid var(--horeca-control-border,#34566c);border-radius:8px;background:#0c273a;color:var(--horeca-text,#edf5f8);font:inherit;}
+.roster-review-filter input:focus-visible{outline:3px solid #69e3e0;outline-offset:2px;}
+@media(forced-colors:active){.roster-review-filter input:focus-visible{outline-color:Highlight;}}
+
+/* Selected-week publishing review filter remains operable on narrow screens. */
+.roster-review-week-toggle{display:flex;align-items:center;gap:10px;margin:12px 0;color:var(--horeca-text,#edf5f8);font-size:.9rem;cursor:pointer;}
+.roster-review-week-toggle input{width:20px;height:20px;accent-color:var(--horeca-accent,#0d7c85);flex-shrink:0;}
+.roster-review-week-toggle input:focus-visible{outline:3px solid #69e3e0;outline-offset:3px;}
+
+/* Two explicitly separate fictional series; bar heights have independent scales. */
+.roster-trend-pair{width:100%;display:flex;align-items:end;justify-content:center;gap:4px;}
+.roster-trend-pair .roster-trend-track{width:min(42%,24px);flex:0 1 24px;}
+.roster-trend-unpublished{border:2px dashed #e9bd72;background:#342c25;}
+.roster-trend-unpublished span{background:#e9bd72;}
+.roster-trend-missing{height:76px;display:flex;align-items:center;justify-content:center;width:min(42%,24px);color:#e0e7e9;font-weight:700;border:1px dashed #9ab2c0;border-radius:5px;}
+@media(max-width:520px){.roster-trend-pair{gap:2px;}.roster-trend-missing{height:54px;}}
+@media(forced-colors:active){.roster-trend-unpublished{border-style:dashed;border-color:CanvasText;}.roster-trend-unpublished span{background:CanvasText;}.roster-trend-missing{border-color:CanvasText;color:CanvasText;}}
+
+/* Keep seven chart days readable at phone widths and 200% zoom. The chart
+   scrolls inside its own region rather than squeezing counts into tiny columns. */
+.roster-trend-bars{overflow-x:auto;overscroll-behavior-x:contain;grid-template-columns:repeat(7,minmax(64px,1fr));padding-bottom:8px;scrollbar-gutter:stable;}
+.roster-trend-day{min-height:44px;}
+@media(max-width:520px){.roster-trend-bars{grid-template-columns:repeat(7,minmax(70px,1fr));}}
+
+/* Selected-day summary follows chart/agenda selection without implying live staffing. */
+.roster-week-summary{grid-template-columns:repeat(3,minmax(0,1fr));}
+.roster-selected-summary button{justify-self:start;min-height:44px;padding:8px 12px;background:var(--horeca-control,#17384d);border:1px solid var(--horeca-control-border,#34566c);color:var(--horeca-text,#edf5f8);border-radius:7px;}
+.roster-selected-summary button:focus-visible{outline:3px solid #69e3e0;outline-offset:2px;}
+@media(max-width:850px){.roster-week-summary{grid-template-columns:repeat(2,minmax(0,1fr));}.roster-selected-summary{grid-column:1/-1;}}
+@media(max-width:520px){.roster-week-summary{grid-template-columns:1fr;}}
+@media(forced-colors:active){.roster-selected-summary button:focus-visible{outline-color:Highlight;}}
+
+/* Calendar-day shortcuts wrap at high zoom and remain distinct from agenda activation. */
+.roster-selected-day-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;}
+.roster-selected-day-actions button{min-height:44px;padding:8px 12px;border:1px solid var(--horeca-control-border,#34566c);border-radius:8px;background:var(--horeca-control,#17384d);color:var(--horeca-text,#edf5f8);cursor:pointer;}
+.roster-selected-day-actions button:hover{background:var(--horeca-control-hover,#21566a);}
+.roster-selected-day-actions button:focus-visible{outline:3px solid #69e3e0;outline-offset:2px;}
+@media(max-width:520px){.roster-selected-day-actions button{flex:1 1 100%;}}
+@media(forced-colors:active){.roster-selected-day-actions button{border-color:ButtonText;}.roster-selected-day-actions button:focus-visible{outline-color:Highlight;}}
+
+/* Native ISO week selection shares the existing accessible date control styling. */
+.roster-controls input[type=week]{min-height:44px;max-width:100%;background:#0c273a;color:#fff;border:1px solid #385c72;border-radius:8px;padding:8px;color-scheme:dark;}
+.roster-controls input[type=week]:focus-visible{outline:3px solid #69e3e0;outline-offset:2px;}
+@media(forced-colors:active){.roster-controls input[type=week]:focus-visible{outline-color:Highlight;}}
+
+/* Calendar coordination only: operational values remain unavailable. */
+.roster-trend-data tr.roster-operational-selected > th,
+.roster-trend-data tr.roster-operational-selected > td {
+  background: var(--teal-soft, rgba(14, 148, 136, .09));
+}
+.roster-trend-data tr.roster-operational-selected > th {
+  box-shadow: inset 3px 0 var(--teal, #0d9488);
+}
+@media (forced-colors: active) {
+  .roster-trend-data tr.roster-operational-selected > th {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+}
+
+/* Keep the five-column operational availability table usable at mobile widths
+   and 200% zoom without shrinking status labels or the agenda action. */
+.roster-operational-table-scroll{max-width:100%;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-gutter:stable;}
+.roster-operational-table-scroll table{min-width:690px;}
+.roster-operational-table-scroll:focus-visible{outline:3px solid #69e3e0;outline-offset:2px;}
+@media(forced-colors:active){.roster-operational-table-scroll:focus-visible{outline-color:Highlight;}}
