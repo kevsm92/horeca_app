@@ -24,7 +24,8 @@ def project_break_intervals(events: Iterable[object]) -> tuple[BreakInterval, ..
     """Pair BREAK_START/END events per employee; preserve an open interval.
 
     Input order is authoritative and must be strictly chronological per employee.
-    The caller should pass the already venue-filtered event stream.
+    The caller should pass the already venue-filtered event stream. Unknown event
+    kinds fail closed so malformed or future event types cannot disappear silently.
     """
     active: dict[str, datetime] = {}
     last: dict[str, datetime] = {}
@@ -39,12 +40,14 @@ def project_break_intervals(events: Iterable[object]) -> tuple[BreakInterval, ..
             raise ValueError("break event timestamp must be timezone-aware")
         if employee in last and at <= last[employee]:
             raise ValueError("employee events must be strictly chronological")
+        if kind not in {"BREAK_START", "BREAK_END"}:
+            raise ValueError("unsupported break event kind")
         last[employee] = at
         if kind == "BREAK_START":
             if employee in active:
                 raise ValueError("break already active")
             active[employee] = at
-        elif kind == "BREAK_END":
+        else:
             start = active.pop(employee, None)
             if start is None:
                 raise ValueError("break end without start")
