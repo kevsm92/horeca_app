@@ -78,6 +78,12 @@ if __name__ == "__main__":
             with self.assertRaises(ValueError):
                 export_dashboard_csv(principal=SimpleNamespace(authenticated=True, role="manager", venue_id="fictional-b"), dashboard=self.d)
 
+        def test_formula_leading_venue_id_is_neutralized(self):
+            principal = SimpleNamespace(authenticated=True, role="manager", venue_id="=1+1")
+            dashboard = dict(self.d, venue_id="=1+1")
+            rows = list(csv.DictReader(io.StringIO(export_dashboard_csv(principal=principal, dashboard=dashboard))))
+            self.assertEqual(rows[0]["venue_id"], "'=1+1")
+
         def test_reject_formula_and_bool(self):
             for value in ("=1+1", True):
                 self.d["metrics"]["accepted_orders"] = {"status": "available", "value": value}
