@@ -10,7 +10,7 @@ Provide venue-scoped operational aggregates for an authenticated manager view. T
 
 Every metric returned by a future server-side aggregator must carry:
 - `metric_key`: stable allow-listed identifier;
-- `venue_id`: resolved by trusted server context, never accepted as a client-selected tenant;
+- `venue_id`: resolved by trusted server context, never a client-selected tenant;
 - `period_start` and `period_end`: timezone-aware ISO-8601 instants;
 - `generated_at`: server timestamp in UTC;
 - `value`: numeric aggregate or null;
@@ -67,3 +67,16 @@ Sales/revenue metrics remain excluded until order totals, refunds, currency and 
 ## Dependencies / release gates
 
 The inspected repository baseline did not expose a verifiable Python HTTP application, route authorization layer, metric source adapters, or automated test suite. Implement this contract behind authenticated, venue-scoped Python services only after those foundations and their negative tests are present. Do not publish an endpoint or deploy a backend on the basis of this document.
+
+## Additional disclosure-control rules
+
+- Keep default dashboard output at venue level. Station-level aggregation is permitted only where it serves a documented operational need and does not expose a person's activity by inference.
+- Do not ship arbitrary universal small-cell thresholds. Before adding any subgroup, drill-down, or time-series granularity, document a venue/workforce re-identification assessment and have the disclosure rule reviewed. Until then, omit the breakdown rather than returning a suppressed-looking zero.
+- Do not provide filters that let a manager subtract overlapping cohorts or adjacent time windows to reconstruct an individual worker's records. Bound query windows and restrict repeated differencing queries in the future service layer.
+- Named roster visibility is a separate, purpose-limited shift-coordination feature, not an analytics drill-down. Analytics responses and exports must not carry staff IDs or punch-level timestamps.
+- Audit analytics/export access with actor, venue, action, period, and timestamp; avoid copying metric payloads or personal data into the audit log. Define retention before enabling exports.
+- Mark synthetic/demo data explicitly. An internal dashboard is not statutory reporting, payroll evidence, HACCP certification, or proof of legal compliance.
+
+## Follow-up implementation slice
+
+Add venue-authorized query services only after authenticated session, server-derived tenant scope, manager RBAC, CSRF/origin protection for state-changing routes, secret hygiene, bounded query limits, and negative cross-tenant tests are verified. Then add bounded time-series aggregates with UTC instants and venue-local display boundaries. No public backend or production data is authorized by this contract.
