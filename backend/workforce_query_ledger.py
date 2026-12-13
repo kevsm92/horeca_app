@@ -69,16 +69,12 @@ def decide_trend_query(connection, *, venue_id, actor_id, metric_key, period_key
     connection.execute("BEGIN IMMEDIATE")
     try:
         ensure_schema(connection)
-        connection.execute(
-            "DELETE FROM workforce_analytics_query_ledger WHERE expires_at <= ?",
-            (stamp,),
-        )
         duplicate = connection.execute("""
             SELECT 1 FROM workforce_analytics_query_ledger
             WHERE venue_id=? AND actor_id=? AND metric_key=? AND period_key=?
-              AND decision='allowed'
+              AND decision='allowed' AND expires_at > ?
             LIMIT 1
-        """, (venue_id, actor_id, metric_key, period_key)).fetchone()
+        """, (venue_id, actor_id, metric_key, period_key, stamp)).fetchone()
         count = connection.execute("""
             SELECT COUNT(*) FROM workforce_analytics_query_ledger
             WHERE venue_id=? AND actor_id=? AND metric_key=?

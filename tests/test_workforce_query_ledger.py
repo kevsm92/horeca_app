@@ -58,3 +58,18 @@ def test_naive_clock_rejected():
     with pytest.raises(ValueError):
         decide_trend_query(db(), venue_id="a", actor_id="m", metric_key="x",
             period_key="current_week", now=datetime(2026, 12, 7, 18))
+
+
+def test_expired_decision_does_not_block_requery_or_get_silently_deleted():
+    connection = db()
+    kwargs = dict(venue_id="fictional-a", actor_id="manager-1",
+                  metric_key="scheduled_headcount", period_key="current_week", now=NOW)
+    assert decide_trend_query(connection, **kwargs) == "allowed"
+    later = NOW + __import__("datetime").timedelta(days=31)
+    assert decide_trend_query(connection, **{**kwargs, "now": later}) == "allowed"
+    rows = connection.execute(
+        "SELECT decision, expires_at FROM workforce_analytics_query_ledger "
+        "ORDER BY requested_at"
+    ).fetchall()
+    assert len(rows) == 2
+    assert rows[0][1] < later.isoformat()
