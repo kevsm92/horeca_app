@@ -60,6 +60,32 @@ def test_naive_clock_rejected():
             period_key="current_week", now=datetime(2026, 12, 7, 18))
 
 
+
+def test_expired_allowed_duplicate_does_not_block_requery_and_history_is_retained():
+    connection = db()
+    connection.execute("""
+        INSERT INTO workforce_analytics_query_ledger
+        (venue_id, actor_id, metric_key, period_key, policy_version,
+         decision, requested_at, expires_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+    """, ("fictional-a", "manager-1", "scheduled_headcount", "current_week",
+          "workforce-query-v1", "allowed",
+          (NOW - timedelta(days=40)).isoformat(),
+          (NOW - timedelta(days=10)).isoformat()))
+    connection.commit()
+
+    kwargs = dict(venue_id="fictional-a", actor_id="manager-1",
+                  metric_key="scheduled_headcount", period_key="current_week", now=NOW)
+    assert decide_trend_query(connection, **kwargs) == "allowed"
+    assert decide_trend_query(connection, **kwargs) == "denied_overlap"
+    retained = connection.execute("""
+        SELECT COUNT(*) FROM workforce_analytics_query_ledger
+        WHERE venue_id='fictional-a' AND actor_id='manager-1'
+          AND metric_key='scheduled_headcount' AND period_key='current_week'
+    """).fetchone()[0]
+    assert retained == 2
+
+
 def test_expired_rows_are_not_silently_deleted_by_dashboard_query():
     connection = db()
     ensure_schema(connection)
