@@ -1,11 +1,11 @@
 import sqlite3
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 
 import pytest
 
 from backend.workforce_query_ledger import decide_trend_query, ensure_schema
 
-NOW = datetime(2026, 12, 7, 18, 0, tzinfo=__import__("datetime").timezone.utc)
+NOW = datetime(2026, 12, 7, 18, 0, tzinfo=timezone.utc)
 
 
 def db():
@@ -58,3 +58,28 @@ def test_naive_clock_rejected():
     with pytest.raises(ValueError):
         decide_trend_query(db(), venue_id="a", actor_id="m", metric_key="x",
             period_key="current_week", now=datetime(2026, 12, 7, 18))
+
+
+def test_expired_rows_are_not_silently_deleted_by_dashboard_query():
+    connection = db()
+    ensure_schema(connection)
+    connection.execute("""
+        INSERT INTO workforce_analytics_query_ledger
+        (venue_id, actor_id, metric_key, period_key, policy_version,
+         decision, requested_at, expires_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+    """, ("fictional-a", "manager-1", "old_metric", "previous_week",
+          "workforce-query-v1", "allowed",
+          (NOW - timedelta(days=40)).isoformat(),
+          (NOW - timedelta(days=10)).isoformat()))
+    connection.commit()
+
+    assert decide_trend_query(
+        connection, venue_id="fictional-a", actor_id="manager-1",
+        metric_key="new_metric", period_key="current_week", now=NOW,
+    ) == "allowed"
+    retained = connection.execute("""
+        SELECT COUNT(*) FROM workforce_analytics_query_ledger
+        WHERE metric_key='old_metric'
+    """).fetchone()[0]
+    assert retained == 1
