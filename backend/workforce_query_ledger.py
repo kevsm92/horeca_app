@@ -2,7 +2,9 @@
 
 This is a local/offline privacy control, not an HTTP authorization boundary.
 Callers must supply venue and actor from an authenticated server context.
-No metric values or employee-level data are stored here.
+No metric values or employee-level data are stored here. Expired metadata is
+left for the separately authorised, auditable retention process; a dashboard
+query must never perform untracked deletion as a side effect.
 """
 from datetime import datetime, timedelta, timezone
 
@@ -49,6 +51,8 @@ def decide_trend_query(connection, *, venue_id, actor_id, metric_key, period_key
 
     The caller must apply small-cohort and complementary suppression separately.
     Repeated identical requests are denied; arbitrary periods are never accepted.
+    Expired rows are not purged here: deletion requires the distinct retention
+    execution boundary, approval, hold checks and append-only audit event.
     """
     for name, value in (("venue_id", venue_id), ("actor_id", actor_id),
                         ("metric_key", metric_key)):
@@ -69,10 +73,6 @@ def decide_trend_query(connection, *, venue_id, actor_id, metric_key, period_key
     connection.execute("BEGIN IMMEDIATE")
     try:
         ensure_schema(connection)
-        connection.execute(
-            "DELETE FROM workforce_analytics_query_ledger WHERE expires_at <= ?",
-            (stamp,),
-        )
         duplicate = connection.execute("""
             SELECT 1 FROM workforce_analytics_query_ledger
             WHERE venue_id=? AND actor_id=? AND metric_key=? AND period_key=?
