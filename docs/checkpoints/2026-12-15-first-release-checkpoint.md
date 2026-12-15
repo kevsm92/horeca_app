@@ -37,3 +37,16 @@ This is a repository-evidence checkpoint, not a release approval. It records onl
 ## Integrity and limitations
 
 This document is a status record only. It does not certify compliance, security, test completion, production readiness or deployment suitability. No production data, credentials, external services or paid resources are used.
+
+
+## Hourly verification addendum — 2026-12-15 12:04 Europe/Brussels
+
+A follow-up read-only inspection was performed before selecting this increment.
+
+- Re-fetched `develop/README.md`; its blob SHA is `6f0d366cc723103361d4e4890a560784d560f726`. The no-public-HTTP-endpoint and release-gate statements remain present.
+- Inspected commit [05db6f6](https://github.com/kevsm92/horeca_app/commit/05db6f6bb4d228eb064693e6c94a785779acd87e) and its full available diff. It adds a browser-only fictional weekly roster and four Node unit tests. The tests cover week-boundary navigation, seven-day shape, scheduled-vs-off semantics, unknown-week handling, and snapshot isolation. They do not test server behavior or authorization.
+- Queried GitHub Actions workflow runs for that commit with the push event: **0 runs returned**.
+- Queried combined commit statuses: **0 status entries returned**. This is absence of reported CI evidence, not a passing CI result.
+- Rechecked the checkpoint file itself; the prior checkpoint already existed, so no duplicate checkpoint was created.
+
+No test command could be executed because repository source checkout/runtime execution is not provided by the available GitHub read interface. No test pass is claimed. The next safe engineering increment remains recovery and inspection of the Python operational-statistics source, followed by focused manager authorization and venue-isolation tests. No API exposure or deployment is approved.
