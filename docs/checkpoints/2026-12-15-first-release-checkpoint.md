@@ -50,3 +50,17 @@ A follow-up read-only inspection was performed before selecting this increment.
 - Rechecked the checkpoint file itself; the prior checkpoint already existed, so no duplicate checkpoint was created.
 
 No test command could be executed because repository source checkout/runtime execution is not provided by the available GitHub read interface. No test pass is claimed. The next safe engineering increment remains recovery and inspection of the Python operational-statistics source, followed by focused manager authorization and venue-isolation tests. No API exposure or deployment is approved.
+
+
+## Hourly verification addendum — 2026-12-15 17:04 Europe/Brussels
+
+**Distinct increment:** verify whether the Python application entrypoint and backend project metadata can be located from the current `develop` branch before proceeding with the workforce/API roadmap.
+
+- Re-read `README.md` on `develop`. It identifies the repository as a development repository and explicitly states that the manager KPI slice is framework-neutral and has no public HTTP endpoint; authentication, RBAC, venue resolution and live source adapters remain release-gated.
+- Attempted to fetch `pyproject.toml` and `backend/README.md` from `develop`; both returned GitHub API 404 (path not found). This does **not** prove no Python source exists elsewhere; the accessible file interface did not establish the tree.
+- GitHub code search for `horeca_ops roster` in this repository returned no results. Search coverage is not a substitute for a full tree listing.
+- No source files were changed, no test suite could be run, and no CI pass is claimed. No commit was made in this increment.
+
+**Blocker:** a complete, verifiable source-tree listing and executable checkout are still needed to inspect the Python roster/KPI implementation, identify its actual framework and test commands, and avoid duplicating existing work.
+
+**Next dependency:** recover/list the current `develop` tree and inspect its Python domain, schema and tests; then implement one missing workforce feature with focused authorization, tenant-isolation and concurrency tests. Keep `main` unchanged and all endpoints offline until security gates pass.
