@@ -1,6 +1,7 @@
 // Fictional roster snapshots only. No attendance, authorization or persistence logic.
 export const DEMO_WEEK = '2026-11-23';
 const NEXT_WEEK = '2026-11-30';
+const CURRENT_DEMO_WEEK = '2026-12-14';
 const people = [
   {id:'sofia',name:'Sofia',role:'Floor lead',tone:'green',time:'11:00–19:00',days:[0,1,3,4,5]},
   {id:'noah',name:'Noah',role:'Chef',tone:'blue',time:'12:00–22:00',days:[1,2,3,4,5]},
@@ -20,10 +21,17 @@ export function weekDays(week) {
   });
 }
 export function demoRoster(week) {
-  if (week !== DEMO_WEEK && week !== NEXT_WEEK) return null;
+  if (week !== DEMO_WEEK && week !== NEXT_WEEK && week !== CURRENT_DEMO_WEEK) return null;
+  const currentWeekDays = [[0,1,3,4,6],[0,2,3,5,6],[1,2,3,4,5],[0,1,2,4,6]];
+  const currentWeekTimes = ['09:00–17:00','10:00–20:00','17:00–00:30 (+1 day)','12:00–20:00'];
   return people.map(({days,time,...person},index) => ({...person,shifts:Array.from({length:7},(_,day) => {
-    const planned = days.includes(week === NEXT_WEEK ? (day+1)%7 : day);
-    return planned ? {time:week === NEXT_WEEK && index === 2 ? '18:00–01:00 (+1 day)' : time} : null;
+    const planned = week === CURRENT_DEMO_WEEK
+      ? currentWeekDays[index].includes(day)
+      : days.includes(week === NEXT_WEEK ? (day+1)%7 : day);
+    const shiftTime = week === CURRENT_DEMO_WEEK
+      ? currentWeekTimes[index]
+      : week === NEXT_WEEK && index === 2 ? '18:00–01:00 (+1 day)' : time;
+    return planned ? {time:shiftTime} : null;
   })}));
 }
 
