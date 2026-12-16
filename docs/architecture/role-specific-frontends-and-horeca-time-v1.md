@@ -115,3 +115,31 @@ When a staff member reports equipment failing a configured check (e.g. fryer doe
 **Tests:** with technician configured -> manager and technician alerted; without technician -> manager only; inactive/cross-venue technician excluded; urgency can be raised but critical cannot silently be downgraded; duplicate report and notification events deduplicated; unacknowledged urgent incident escalates; repair does not auto-close or auto-release equipment; only authorized verifier can close; no paid service or external notifications.
 
 **Roadmap:** include incident routing contracts in Nov 24–26 task work; add synthetic incident and manager/technician views during Feb–Mar 2027 checklist/exception pilot, without displacing menu-first or workforce milestones.
+
+
+## Staff identity lifecycle and least-privilege access (2026-12-16 increment)
+
+This section defines the first workforce-foundation boundary; it is a domain contract, not an assertion that login or an HTTP API is implemented.
+
+### Identity and lifecycle
+- A staff identity is a venue-scoped employment/person reference with an opaque stable ID. Keep authentication credentials in a separate identity store; never use email, phone, PIN or display name as a primary key.
+- Lifecycle states: INVITED, ACTIVE, SUSPENDED, OFFBOARDED. Only an authorized manager may activate, suspend or offboard; each transition records actor, server timestamp, reason code and prior/new state in an append-only audit event.
+- Offboarding revokes sessions and kiosk eligibility immediately, prevents new roster assignments, and preserves historical shift/attendance references. Do not cascade-delete operational history. Retention and erasure must follow a separately approved Belgian GDPR schedule.
+- Rehire creates a new employment episode linked to the person reference; it does not reactivate old credentials or rewrite historical roles.
+
+### Role grants
+- Grants are scoped to a venue and effective interval, with capability names rather than UI labels. A grant records who issued it, when, expiry/revocation and reason.
+- Default deny. A user may access only their own minimal profile and own permitted schedule/time records; manager capabilities are explicit and venue-scoped. HR-sensitive fields are separate capabilities and are not included in ordinary manager roster payloads.
+- Resolve venue from the authenticated server-side principal. Never accept a client-supplied venue ID as authorization evidence. Reject ambiguous/missing venue context.
+- Shared HORECA Time kiosks use provisioned device identity plus the separately approved staff verification step. A kiosk session is not an employee web session and must be cleared between workers.
+
+### Security and privacy invariants for the implementation
+1. Every read/write checks active identity, current venue membership, capability and effective grant interval on the server.
+2. Suspended/offboarded identities cannot authenticate, punch, receive new assignments or access self-service; historical records remain attributable.
+3. Role changes and revocations invalidate relevant sessions/capability caches; fail closed if revocation state cannot be checked.
+4. Audit records contain actor reference, action, target reference, venue, server time and reason; avoid copying unnecessary personal data into logs.
+5. No absence diagnosis, inferred performance score, continuous location or camera-derived employee monitoring is part of the staff identity model.
+6. All fixtures remain explicitly synthetic. Belgian employment, sector CBA/CAO, works-council and GDPR review is required before real workforce onboarding or retention rules are enabled.
+
+### Next implementation dependencies
+Implement the identity/grant tables and pure authorization policy first, then test cross-venue denial, expired/revoked grants, offboarding session revocation and own-record access. Do not expose routes until authentication, CSRF/origin protection, venue resolution, RBAC and negative tests are verified.
