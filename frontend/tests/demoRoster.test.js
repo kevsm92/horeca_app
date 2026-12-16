@@ -72,3 +72,20 @@ test('ISO week picker navigates Mondays across years and rejects nonexistent wee
   assert.throws(()=>mondayForIsoWeek('2026-W54'),TypeError);
   assert.throws(()=>mondayForIsoWeek('2026-W1'),TypeError);
 });
+
+test('current Brussels week has an explicitly fictional roster fixture',()=>{
+  const week='2026-12-14';
+  const rows=demoRoster(week);
+  assert.equal(rows.length,4);
+  assert.ok(rows.every(person=>person.shifts.length===7));
+  assert.ok(rows.every(person=>person.shifts.some(Boolean)));
+  assert.ok(rows.flatMap(person=>person.shifts).filter(Boolean).some(shift=>shift.time.includes('(+1 day)')));
+  assert.notDeepEqual(rows,demoRoster(DEMO_WEEK));
+  assert.equal(demoRoster('2026-12-07'),null);
+});
+test('today-based initialization lands on the current fixture without implying live staffing',()=>{
+  const today=initialRosterDate(new Date('2026-12-16T12:00:00Z'));
+  assert.equal(today,'2026-12-16');
+  assert.equal(weekForDate(today),'2026-12-14');
+  assert.ok(demoRoster(weekForDate(today)));
+});
