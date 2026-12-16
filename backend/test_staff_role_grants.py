@@ -50,7 +50,6 @@ class StaffRoleGrantTests(unittest.TestCase):
                 self.call_policy(principal=principal)
 
     def test_prevents_self_assignment_and_privileged_role_escalation(self):
-        self.call_policy(role_code="owner") if False else None
         self.principal.actor_id = "staff-1"
         with self.assertRaises(PermissionError):
             self.call_policy()
