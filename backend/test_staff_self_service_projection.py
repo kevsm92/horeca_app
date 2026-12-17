@@ -1,7 +1,7 @@
 import unittest
 from datetime import datetime, timezone
 from types import SimpleNamespace
-from staff_self_service_projection import employee_self_service
+from backend.staff_self_service_projection import employee_self_service
 
 
 class SelfServiceProjectionTests(unittest.TestCase):
