@@ -96,7 +96,11 @@ def withdraw_availability(*, request, principal, expected_revision, event_id,
     if principal.staff_id != request.get("staff_id"):
         raise PermissionError("employees may withdraw only their own request")
     revision = request.get("revision")
-    if isinstance(revision, bool) or expected_revision != revision:
+    if isinstance(revision, bool) or not isinstance(revision, int) or revision < 1:
+        raise ValueError("invalid request revision")
+    if isinstance(expected_revision, bool) or not isinstance(expected_revision, int) or expected_revision < 1:
+        raise ValueError("expected revision must be a positive integer")
+    if expected_revision != revision:
         raise RuntimeError("availability revision conflict")
     if request.get("status") != "pending":
         raise ValueError("only pending requests may be withdrawn")
