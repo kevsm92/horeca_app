@@ -86,6 +86,15 @@ class AvailabilityTests(unittest.TestCase):
                 decision="declined", expected_revision=2, event_id="e3",
                 occurred_at=self.now)
 
+    def test_withdraw_rejects_boolean_or_non_integer_revision_tokens(self):
+        request, _ = self.submit()
+        for revision in (True, False, 1.0, "1", 0, -1):
+            with self.subTest(revision=revision):
+                with self.assertRaises(ValueError):
+                    withdraw_availability(request=request, principal=self.employee,
+                        expected_revision=revision, event_id="evt-invalid",
+                        occurred_at=self.now)
+
     def test_employee_can_withdraw_only_own_pending_request(self):
         request, _ = self.submit()
         withdrawn, event = withdraw_availability(request=request,
