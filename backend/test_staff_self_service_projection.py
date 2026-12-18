@@ -61,6 +61,23 @@ class SelfServiceProjectionTests(unittest.TestCase):
         self.assertEqual([x["shift_id"] for x in result["upcoming_shifts"]],
                          ["earlier", "later"])
 
+    def test_current_shift_is_separate_from_upcoming_and_past(self):
+        shifts = [
+            {"venue_id":"v1","staff_id":"s1","shift_id":"current",
+             "starts_at":"2026-12-11T06:30:00Z","ends_at":"2026-12-11T08:30:00Z"},
+            {"venue_id":"v1","staff_id":"s1","shift_id":"future",
+             "starts_at":"2026-12-11T09:00:00Z","ends_at":"2026-12-11T17:00:00Z"},
+            {"venue_id":"v1","staff_id":"s1","shift_id":"past",
+             "starts_at":"2026-12-11T05:00:00Z","ends_at":"2026-12-11T06:00:00Z"},
+        ]
+        result = self.call_projection(shifts=shifts)
+        self.assertEqual(result["current_shift"]["shift_id"], "current")
+        self.assertEqual([x["shift_id"] for x in result["upcoming_shifts"]], ["future"])
+
+    def test_no_current_shift_is_explicit_null(self):
+        result = self.call_projection(shifts=[])
+        self.assertIsNone(result["current_shift"])
+
     def test_shift_timestamps_must_be_timezone_aware(self):
         shifts = [{"venue_id":"v1","staff_id":"s1","shift_id":"bad",
                    "starts_at":"2026-12-11T09:00:00",

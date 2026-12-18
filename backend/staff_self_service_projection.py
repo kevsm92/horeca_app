@@ -37,6 +37,7 @@ def employee_self_service(*, principal, venue_id, staff_id, profile, shifts,
     if not owned(profile):
         raise PermissionError("profile scope mismatch")
     upcoming = []
+    current = []
     for record in shifts:
         if not owned(record):
             continue
@@ -44,13 +45,16 @@ def employee_self_service(*, principal, venue_id, staff_id, profile, shifts,
         ends = _instant(record.get("ends_at"), "shift ends_at")
         if ends <= starts:
             raise ValueError("shift ends_at must be after starts_at")
-        if starts > snapshot_time:
+        if starts <= snapshot_time < ends:
+            current.append((starts, _project(record, SHIFT_FIELDS)))
+        elif starts > snapshot_time:
             upcoming.append((starts, _project(record, SHIFT_FIELDS)))
     upcoming.sort(key=lambda item: (item[0], item[1].get("shift_id", "")))
     def collect(records, fields):
         return [_project(record, fields) for record in records if owned(record)]
     return {
         "venue_id": venue_id, "staff": _project(profile, PROFILE_FIELDS),
+        "current_shift": current[0][1] if current else None,
         "upcoming_shifts": [item[1] for item in upcoming],
         "attendance_events": collect(attendance_events, ATTENDANCE_FIELDS),
         "availability_requests": collect(availability_requests, AVAILABILITY_FIELDS),
