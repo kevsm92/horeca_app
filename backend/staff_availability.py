@@ -64,7 +64,11 @@ def review_availability(*, request, principal, decision, expected_revision,
     revision = request.get("revision")
     if isinstance(revision, bool) or not isinstance(revision, int) or revision < 1:
         raise ValueError("invalid request revision")
-    if isinstance(expected_revision, bool) or expected_revision != revision:
+    # bool is an int subclass in Python; reject it explicitly so True cannot
+    # satisfy expected_revision=1 and bypass the caller's typed CAS token.
+    if isinstance(expected_revision, bool) or not isinstance(expected_revision, int) or expected_revision < 1:
+        raise ValueError("expected revision must be a positive integer")
+    if expected_revision != revision:
         raise RuntimeError("availability revision conflict")
     if request.get("status") != "pending":
         raise ValueError("only pending requests may be reviewed")
