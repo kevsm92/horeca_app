@@ -21,6 +21,7 @@ class BreakCorrectionRequest:
     decided_at: datetime | None = None
     decided_by: str | None = None
     decision_note: str | None = None
+    withdrawn_at: datetime | None = None
 
 
 def submit_request(*, request_id: str, venue_id: str, employee_id: str,
@@ -38,6 +39,23 @@ def submit_request(*, request_id: str, venue_id: str, employee_id: str,
     return BreakCorrectionRequest(request_id, venue_id, employee_id, shift_id,
                                   event_id, requested_occurred_at, reason.strip(),
                                   submitted_at)
+
+
+
+def withdraw_request(request: BreakCorrectionRequest, *, employee_id: str,
+                     withdrawn_at: datetime) -> BreakCorrectionRequest:
+    """Withdraw only the caller's pending proposal; never alter attendance facts."""
+    if request.status != "PENDING":
+        raise ValueError("request is not pending")
+    if not isinstance(employee_id, str) or employee_id != request.employee_id:
+        raise ValueError("only the requesting employee may withdraw")
+    if not isinstance(withdrawn_at, datetime) or withdrawn_at.tzinfo is None or withdrawn_at.utcoffset() is None:
+        raise ValueError("withdrawal timestamp must be timezone-aware")
+    if withdrawn_at < request.submitted_at:
+        raise ValueError("withdrawal cannot precede submission")
+    return BreakCorrectionRequest(
+        **{**request.__dict__, "status": "WITHDRAWN", "withdrawn_at": withdrawn_at}
+    )
 
 
 def decide_request(request: BreakCorrectionRequest, *, approver_id: str,
