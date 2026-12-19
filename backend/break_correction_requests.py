@@ -41,7 +41,6 @@ def submit_request(*, request_id: str, venue_id: str, employee_id: str,
                                   submitted_at)
 
 
-
 def withdraw_request(request: BreakCorrectionRequest, *, employee_id: str,
                      withdrawn_at: datetime) -> BreakCorrectionRequest:
     """Withdraw only the caller's pending proposal; never alter attendance facts."""
@@ -64,8 +63,11 @@ def decide_request(request: BreakCorrectionRequest, *, approver_id: str,
     """Return a decided copy; caller must persist it append-only and authorize approver."""
     if request.status != "PENDING":
         raise ValueError("request already decided")
-    if not approver_id or approver_id == request.employee_id:
+    if (not isinstance(approver_id, str) or not approver_id.strip()
+            or approver_id.strip() == request.employee_id):
         raise ValueError("a distinct manager approver is required")
+    if not isinstance(approve, bool):
+        raise ValueError("approve must be an explicit boolean")
     if not isinstance(decided_at, datetime) or decided_at.tzinfo is None or decided_at.utcoffset() is None:
         raise ValueError("decision timestamp must be timezone-aware")
     if decided_at < request.submitted_at:
@@ -74,6 +76,6 @@ def decide_request(request: BreakCorrectionRequest, *, approver_id: str,
         raise ValueError("decision note required")
     return BreakCorrectionRequest(
         **{**request.__dict__, "status": "APPROVED" if approve else "REJECTED",
-           "decided_at": decided_at, "decided_by": approver_id,
+           "decided_at": decided_at, "decided_by": approver_id.strip(),
            "decision_note": note.strip()}
     )

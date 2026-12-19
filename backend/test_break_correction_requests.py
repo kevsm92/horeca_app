@@ -89,5 +89,22 @@ class BreakCorrectionRequestTests(unittest.TestCase):
                            reason="Correction", submitted_at=self.submitted)
 
 
+    def test_blank_or_non_string_approver_is_rejected(self):
+        for approver in ("", "   ", None):
+            with self.subTest(approver=approver):
+                with self.assertRaisesRegex(ValueError, "distinct manager"):
+                    decide_request(self.request(), approver_id=approver,
+                                   decided_at=self.submitted + timedelta(minutes=1),
+                                   approve=True, note="Reviewed")
+
+    def test_decision_requires_explicit_boolean(self):
+        for value in (1, 0, "yes", None):
+            with self.subTest(value=value):
+                with self.assertRaisesRegex(ValueError, "explicit boolean"):
+                    decide_request(self.request(), approver_id="manager-1",
+                                   decided_at=self.submitted + timedelta(minutes=1),
+                                   approve=value, note="Reviewed")
+
+
 if __name__ == "__main__":
     unittest.main()
