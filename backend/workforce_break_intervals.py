@@ -1,15 +1,17 @@
 """Derive factual break intervals from ordered attendance events.
 
 This is a read-model helper, not a payroll or legal-compliance calculator.
-Callers must authorize venue/staff scope before supplying events.
+Callers must authorize venue/staff/shift scope before supplying events.
 """
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Iterable
 
+
 @dataclass(frozen=True)
 class BreakInterval:
     employee_id: str
+    shift_id: str
     started_at: datetime
     ended_at: datetime | None
 
@@ -21,36 +23,46 @@ class BreakInterval:
 
 
 def project_break_intervals(events: Iterable[object]) -> tuple[BreakInterval, ...]:
-    """Pair BREAK_START/END events per employee; preserve an open interval.
+    """Pair BREAK_START/END events by employee and exact shift.
 
-    Input order is authoritative and must be strictly chronological per employee.
-    The caller should pass the already venue-filtered event stream. Unknown event
-    kinds fail closed so malformed or future event types cannot disappear silently.
+    Input order is authoritative and must be strictly chronological per pair.
+    The caller must pass the already venue-filtered event stream and establish
+    shift ownership. Unknown event kinds fail closed; open starts stay open.
     """
-    active: dict[str, datetime] = {}
-    last: dict[str, datetime] = {}
+    active: dict[tuple[str, str], datetime] = {}
+    last: dict[tuple[str, str], datetime] = {}
     result: list[BreakInterval] = []
     for event in events:
         employee = getattr(event, "employee_id", None)
+        shift = getattr(event, "shift_id", None)
         kind = getattr(event, "kind", None)
         at = getattr(event, "occurred_at", None)
-        if not isinstance(employee, str) or not employee:
+        if not isinstance(employee, str) or not employee.strip():
             raise ValueError("employee_id required")
+        if not isinstance(shift, str) or not shift.strip():
+            raise ValueError("shift_id required")
         if not isinstance(at, datetime) or at.tzinfo is None or at.utcoffset() is None:
             raise ValueError("break event timestamp must be timezone-aware")
-        if employee in last and at <= last[employee]:
-            raise ValueError("employee events must be strictly chronological")
+        key = (employee, shift)
+        if key in last and at <= last[key]:
+            raise ValueError("employee/shift events must be strictly chronological")
         if kind not in {"BREAK_START", "BREAK_END"}:
             raise ValueError("unsupported break event kind")
-        last[employee] = at
+        last[key] = at
         if kind == "BREAK_START":
-            if employee in active:
-                raise ValueError("break already active")
-            active[employee] = at
+            if key in active:
+                raise ValueError("break already active for shift")
+            active[key] = at
         else:
-            start = active.pop(employee, None)
+            start = active.pop(key, None)
             if start is None:
-                raise ValueError("break end without start")
-            result.append(BreakInterval(employee, start, at))
-    result.extend(BreakInterval(employee, start, None) for employee, start in active.items())
-    return tuple(sorted(result, key=lambda item: (item.started_at, item.employee_id)))
+                raise ValueError("break end without start for shift")
+            result.append(BreakInterval(employee, shift, start, at))
+    result.extend(
+        BreakInterval(employee, shift, start, None)
+        for (employee, shift), start in active.items()
+    )
+    return tuple(sorted(
+        result,
+        key=lambda item: (item.started_at, item.employee_id, item.shift_id),
+    ))
