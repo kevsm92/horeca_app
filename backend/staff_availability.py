@@ -28,6 +28,14 @@ def submit_availability(*, venue_id, staff_id, principal, starts_at, ends_at,
     for value in (starts_at, ends_at, occurred_at):
         if value.tzinfo is None or value.utcoffset() is None:
             raise ValueError("timezone-aware timestamps required")
+    # ZoneInfo permits construction of nonexistent wall times in a DST gap.
+    # Require a UTC round-trip to preserve wall time and fold; this rejects
+    # gaps while retaining either explicitly selected occurrence in a fold.
+    for value in (starts_at, ends_at, occurred_at):
+        round_trip = value.astimezone(timezone.utc).astimezone(value.tzinfo)
+        if (round_trip.replace(tzinfo=None) != value.replace(tzinfo=None)
+                or round_trip.fold != value.fold):
+            raise ValueError("nonexistent or unresolved local timestamp")
     start, end = starts_at.astimezone(timezone.utc), ends_at.astimezone(timezone.utc)
     if end <= start:
         raise ValueError("availability interval must be positive")
