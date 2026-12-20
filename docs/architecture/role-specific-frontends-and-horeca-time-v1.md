@@ -143,3 +143,36 @@ This section defines the first workforce-foundation boundary; it is a domain con
 
 ### Next implementation dependencies
 Implement the identity/grant tables and pure authorization policy first, then test cross-venue denial, expired/revoked grants, offboarding session revocation and own-record access. Do not expose routes until authentication, CSRF/origin protection, venue resolution, RBAC and negative tests are verified.
+
+
+## Staff onboarding invitation protocol (2026-12-20 increment)
+
+**Scope:** define the safe, offline-first onboarding boundary before implementing employee login or exposing staff routes. This is a protocol specification only; the repository currently exposes no verified Python HTTP/auth implementation or test harness in the inspected paths.
+
+### Invitation record and state machine
+Store an opaque invitation ID, business/venue scope, intended employment-episode reference, invited-by actor, capability/role proposal, creation and expiry timestamps (UTC), token digest, consumed/revoked timestamps, and audit correlation ID. Never store or log the raw bearer token. States are PENDING, ACCEPTED, EXPIRED, REVOKED. Terminal states cannot return to PENDING; re-invitation creates a new record and token.
+
+### Token and acceptance rules
+- Generate at least 256 bits of cryptographically secure randomness. Deliver the raw token only through a separately approved channel; this milestone sends no email, SMS or external communication.
+- Persist only a keyed digest (or a strong one-way digest with a server-held pepper); compare in constant time. Keep secrets outside source control and fail closed if the pepper is unavailable.
+- Bind the invitation to exactly one business, venue, employment episode and proposed least-privilege grant. The client cannot choose or override those fields during acceptance.
+- Acceptance requires an authenticated principal and explicit proof that the principal is the intended invitee through a separately approved identity-verification process. Do not equate possession of an invitation URL with verified employee identity.
+- In one database transaction, verify PENDING state, expiry using server UTC time, unused token, active inviter authority and current venue authorization; create/attach the staff identity episode and proposed grant; consume the invitation; append audit events. A unique constraint on invitation consumption prevents concurrent double acceptance.
+- Acceptance must not grant manager, HR-sensitive or kiosk-administration capabilities by default. A separate authorized manager grant action is required, with reason and effective interval.
+- Revocation, expiry, inviter offboarding and venue membership removal invalidate pending invitations. A consumed invitation remains consumed even if the resulting identity is later suspended or offboarded.
+- Responses must not disclose whether an arbitrary email/person exists. Rate-limit token attempts and return generic invalid/expired/revoked outcomes. Never include tokens in URLs persisted to analytics, referrers or logs; a future UI must use no-referrer handling and promptly exchange the token for a server-side pending session.
+
+### Required focused test vectors before implementation is enabled
+1. Valid pending invitation + verified intended principal -> one employment episode and least-privilege grant; invitation becomes ACCEPTED.
+2. Same token replay -> rejected; exactly one episode/grant and one acceptance audit event remain.
+3. Two concurrent acceptances -> exactly one transaction succeeds.
+4. Expired, revoked, unknown or consumed token -> no identity/grant mutation and no existence disclosure.
+5. Authenticated but wrong principal -> rejected without consuming the invitation.
+6. Inviter loses venue authority or is offboarded before acceptance -> fail closed.
+7. Client attempts to substitute venue, role, employee ID or employment episode -> ignored/rejected; server-bound values remain authoritative.
+8. Missing digest pepper, audit write failure or transaction failure -> no partial identity/grant creation and no token consumption.
+9. Ordinary invitation cannot grant HR, manager, payroll, inspector or kiosk-administration capabilities.
+10. Logs, error bodies and audit metadata contain no raw token or unnecessary personal data.
+
+### Implementation gate
+Do not expose an onboarding endpoint until the Python persistence layer, authenticated principal, CSRF/origin protection for browser mutations, server-derived venue context, role-grant authorization and transactional audit storage are verified with negative tests. Until then this protocol remains design-only and synthetic; no credentials, invitations or real staff identities are created.
