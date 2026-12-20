@@ -1,4 +1,4 @@
-""""Venue-scoped staff availability requests (domain-only; no HTTP exposure).
+"""Venue-scoped staff availability requests (domain-only; no HTTP exposure).
 
 Availability is a preference, never a published shift or a clock/presence event.
 Callers must persist the returned request and event atomically and enforce
