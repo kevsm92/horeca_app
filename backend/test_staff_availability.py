@@ -25,9 +25,21 @@ class AvailabilityTests(unittest.TestCase):
         request, event = self.submit()
         self.assertEqual(request["status"], "pending")
         self.assertEqual(request["revision"], 1)
+        self.assertEqual(request["kind"], "unavailable")
         self.assertEqual(event["action"], "submitted")
         self.assertNotIn("shift_id", request)
         self.assertNotIn("diagnosis", request)
+
+    def test_preferred_window_is_distinct_from_unavailability(self):
+        request, event = self.submit(kind="preferred")
+        self.assertEqual(request["kind"], "preferred")
+        self.assertEqual(event["kind"], "preferred")
+        self.assertEqual(request["status"], "pending")
+
+    def test_unknown_or_untrusted_kind_rejected(self):
+        for kind in ("sick", "leave", "PREFERRED", None, True, 1):
+            with self.subTest(kind=kind), self.assertRaises(ValueError):
+                self.submit(kind=kind)
 
     def test_employee_cannot_submit_for_another_staff_or_venue(self):
         with self.assertRaises(PermissionError):

@@ -1,4 +1,4 @@
-"""Venue-scoped staff availability requests (domain-only; no HTTP exposure).
+""""Venue-scoped staff availability requests (domain-only; no HTTP exposure).
 
 Availability is a preference, never a published shift or a clock/presence event.
 Callers must persist the returned request and event atomically and enforce
@@ -7,12 +7,14 @@ idempotency on event_id. All timestamps are timezone-aware and normalized UTC.
 from datetime import timezone
 
 STATUSES = frozenset({"pending", "accepted", "declined", "withdrawn"})
+AVAILABILITY_KINDS = frozenset({"unavailable", "preferred"})
 REVIEW_CAPABILITY = "staff.availability.review"
 
 
 def submit_availability(*, venue_id, staff_id, principal, starts_at, ends_at,
-                        request_id, event_id, occurred_at):
-    """Create a pending request for the authenticated employee's own identity."""
+                        request_id, event_id, occurred_at,
+                        kind="unavailable"):
+    """Create a pending availability constraint for the authenticated employee."""
     if not getattr(principal, "authenticated", False):
         raise PermissionError("authentication required")
     if not venue_id or venue_id != getattr(principal, "venue_id", None):
@@ -21,6 +23,8 @@ def submit_availability(*, venue_id, staff_id, principal, starts_at, ends_at,
         raise PermissionError("employees may submit only their own availability")
     if not all(isinstance(v, str) and v.strip() for v in (staff_id, request_id, event_id)):
         raise ValueError("stable identifiers required")
+    if kind not in AVAILABILITY_KINDS:
+        raise ValueError("kind must be unavailable or preferred")
     for value in (starts_at, ends_at, occurred_at):
         if value.tzinfo is None or value.utcoffset() is None:
             raise ValueError("timezone-aware timestamps required")
@@ -31,12 +35,12 @@ def submit_availability(*, venue_id, staff_id, principal, starts_at, ends_at,
         raise ValueError("availability interval exceeds 31 days")
     request = {
         "request_id": request_id, "venue_id": venue_id, "staff_id": staff_id,
-        "starts_at": start.isoformat(), "ends_at": end.isoformat(),
+        "kind": kind, "starts_at": start.isoformat(), "ends_at": end.isoformat(),
         "status": "pending", "revision": 1,
     }
     event = {
         "event_id": event_id, "request_id": request_id, "venue_id": venue_id,
-        "staff_id": staff_id, "action": "submitted",
+        "staff_id": staff_id, "kind": kind, "action": "submitted",
         "actor_id": getattr(principal, "actor_id", None),
         "occurred_at": occurred_at.astimezone(timezone.utc).isoformat(),
         "revision": 1,
@@ -64,8 +68,6 @@ def review_availability(*, request, principal, decision, expected_revision,
     revision = request.get("revision")
     if isinstance(revision, bool) or not isinstance(revision, int) or revision < 1:
         raise ValueError("invalid request revision")
-    # bool is an int subclass in Python; reject it explicitly so True cannot
-    # satisfy expected_revision=1 and bypass the caller's typed CAS token.
     if isinstance(expected_revision, bool) or not isinstance(expected_revision, int) or expected_revision < 1:
         raise ValueError("expected revision must be a positive integer")
     if expected_revision != revision:
