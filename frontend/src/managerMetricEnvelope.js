@@ -9,7 +9,7 @@ export class ManagerMetricEnvelopeError extends Error {
 }
 const fail=()=>{throw new ManagerMetricEnvelopeError();};
 const record=value=>value!==null&&typeof value==='object'&&!Array.isArray(value);
-const instantPattern=/^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?(?:Z|[+-]\\d{2}:\\d{2})$/;
+const instantPattern=/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/;
 function validInstant(value) {
   if(typeof value!=='string'||!instantPattern.test(value))return false;
   const parsed=Date.parse(value);
