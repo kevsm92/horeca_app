@@ -1,5 +1,6 @@
 import unittest
 from datetime import datetime, timezone, timedelta
+from zoneinfo import ZoneInfo
 from types import SimpleNamespace
 from staff_availability import submit_availability, review_availability, withdraw_availability
 
@@ -52,6 +53,26 @@ class AvailabilityTests(unittest.TestCase):
             self.submit(ends_at=self.now)
         with self.assertRaises(ValueError):
             self.submit(starts_at=datetime(2026, 12, 12))
+
+    def test_nonexistent_dst_gap_wall_time_is_rejected(self):
+        brussels = ZoneInfo("Europe/Brussels")
+        with self.assertRaisesRegex(ValueError, "nonexistent"):
+            self.submit(
+                starts_at=datetime(2027, 3, 28, 2, 30, tzinfo=brussels),
+                ends_at=datetime(2027, 3, 28, 4, 0, tzinfo=brussels),
+            )
+
+    def test_both_explicit_dst_fold_occurrences_remain_distinct_instants(self):
+        brussels = ZoneInfo("Europe/Brussels")
+        first = datetime(2026, 10, 25, 2, 30, tzinfo=brussels, fold=0)
+        second = datetime(2026, 10, 25, 2, 30, tzinfo=brussels, fold=1)
+        first_request, _ = self.submit(starts_at=first, ends_at=datetime(
+            2026, 10, 25, 3, 30, tzinfo=brussels))
+        second_request, _ = self.submit(starts_at=second, ends_at=datetime(
+            2026, 10, 25, 3, 30, tzinfo=brussels))
+        self.assertNotEqual(first_request["starts_at"], second_request["starts_at"])
+        self.assertEqual(first_request["starts_at"], "2026-10-25T00:30:00+00:00")
+        self.assertEqual(second_request["starts_at"], "2026-10-25T01:30:00+00:00")
 
     def test_manager_review_is_revisioned_and_attributed(self):
         request, _ = self.submit()
