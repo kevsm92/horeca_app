@@ -31,6 +31,8 @@ def submit_request(*, request_id: str, venue_id: str, employee_id: str,
     values = (request_id, venue_id, employee_id, shift_id, event_id, reason)
     if any(not isinstance(value, str) or not value.strip() for value in values):
         raise ValueError("all identifiers and reason are required")
+    if len(reason.strip()) > 240:
+        raise ValueError("reason exceeds 240 characters")
     for value in (requested_occurred_at, submitted_at):
         if not isinstance(value, datetime) or value.tzinfo is None or value.utcoffset() is None:
             raise ValueError("timestamps must be timezone-aware")
@@ -74,6 +76,8 @@ def decide_request(request: BreakCorrectionRequest, *, approver_id: str,
         raise ValueError("decision cannot precede submission")
     if not isinstance(note, str) or not note.strip():
         raise ValueError("decision note required")
+    if len(note.strip()) > 240:
+        raise ValueError("decision note exceeds 240 characters")
     return BreakCorrectionRequest(
         **{**request.__dict__, "status": "APPROVED" if approve else "REJECTED",
            "decided_at": decided_at, "decided_by": approver_id.strip(),

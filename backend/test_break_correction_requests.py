@@ -89,6 +89,19 @@ class BreakCorrectionRequestTests(unittest.TestCase):
                            reason="Correction", submitted_at=self.submitted)
 
 
+    def test_reason_is_bounded(self):
+        with self.assertRaisesRegex(ValueError, "reason exceeds"):
+            submit_request(request_id="r", venue_id="v", employee_id="e",
+                           shift_id="s", event_id="x",
+                           requested_occurred_at=self.requested,
+                           reason="x" * 241, submitted_at=self.submitted)
+
+    def test_decision_note_is_bounded(self):
+        with self.assertRaisesRegex(ValueError, "decision note exceeds"):
+            decide_request(self.request(), approver_id="manager-1",
+                           decided_at=self.submitted + timedelta(minutes=1),
+                           approve=True, note="x" * 241)
+
     def test_blank_or_non_string_approver_is_rejected(self):
         for approver in ("", "   ", None):
             with self.subTest(approver=approver):
