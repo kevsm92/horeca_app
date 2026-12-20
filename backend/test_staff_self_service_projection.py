@@ -25,6 +25,13 @@ class SelfServiceProjectionTests(unittest.TestCase):
             attendance_events=[{"venue_id":"v1","staff_id":"s1","event_id":"e1",
                 "event_type":"clock_in","occurred_at":"2026-12-10T07:00:00Z","timezone":"Europe/Brussels",
                 "ip_address":"private"}],
+            break_events=[{"venue_id":"v1","staff_id":"s1","event_id":"b1","shift_id":"sh1",
+                "kind":"BREAK_START","occurred_at_utc":"2026-12-11T12:00:00Z",
+                "venue_timezone":"Europe/Brussels","utc_offset_minutes":60,
+                "recorded_at_utc":"2026-12-11T12:00:01Z","source":"kiosk",
+                "device_secret":"must-not-leak"},
+                {"venue_id":"v1","staff_id":"s2","event_id":"other","shift_id":"sh2",
+                 "kind":"BREAK_START","occurred_at_utc":"invalid"}],
             availability_requests=[{"venue_id":"v1","staff_id":"s1","request_id":"a1",
                 "starts_at":"x","ends_at":"y","status":"pending","revision":1,"manager_comment":"private"}],
             generated_at=self.now)
@@ -40,6 +47,9 @@ class SelfServiceProjectionTests(unittest.TestCase):
         self.assertNotIn("ip_address", result["attendance_events"][0])
         self.assertNotIn("manager_comment", result["availability_requests"][0])
         self.assertEqual(result["data_scope"], "own_records_only")
+        self.assertEqual(len(result["break_events"]), 1)
+        self.assertEqual(result["break_events"][0]["event_id"], "b1")
+        self.assertNotIn("device_secret", result["break_events"][0])
 
     def test_auth_venue_and_identity_are_required(self):
         self.principal.authenticated = False
