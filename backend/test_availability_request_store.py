@@ -11,6 +11,7 @@ class AvailabilityStoreTests(unittest.TestCase):
         self.db.execute("PRAGMA foreign_keys=ON")
         self.db.executescript((ROOT / "migrations/2026-12-10_staff_identity.sql").read_text())
         self.db.executescript((ROOT / "migrations/2026-12-22_staff_availability_requests.sql").read_text())
+        self.db.executescript((ROOT / "migrations/2026-12-22b_availability_exact_intervals.sql").read_text())
         self.db.execute("INSERT INTO staff_member VALUES (?,?,?,?,?,?)", ("s1","v1","Fictional","active","2026-12-22T00:00:00Z","2026-12-22T00:00:00Z"))
         self.db.commit()
         self.request = dict(request_id="r1",venue_id="v1",staff_id="s1",kind="unavailable",starts_at="2027-01-04T08:00:00+00:00",ends_at="2027-01-04T16:00:00+00:00",status="pending",revision=1)
@@ -21,6 +22,7 @@ class AvailabilityStoreTests(unittest.TestCase):
         self.assertTrue(submit_request(self.db,request=self.request,event=self.event))
         self.assertEqual(self.db.execute("select status,revision from staff_availability_request").fetchone(),("pending",1))
         self.assertEqual(self.db.execute("select action,to_status from staff_availability_audit").fetchone(),("submitted","pending"))
+        self.assertEqual(self.db.execute("select starts_at_utc,ends_at_utc from staff_availability_request").fetchone(),("2027-01-04T08:00:00+00:00","2027-01-04T16:00:00+00:00"))
     def test_duplicate_event_replay_does_not_duplicate_request(self):
         self.assertTrue(submit_request(self.db,request=self.request,event=self.event))
         self.assertFalse(submit_request(self.db,request=self.request,event=self.event))
