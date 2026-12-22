@@ -1,6 +1,7 @@
 """Fail-closed DST resolution for recurring staff availability previews.
 
-This is a read-only planning helper. It never changes preferences or shifts.
+This read-only helper accepts only persisted preference identity and revision
+metadata that can be safely traced back to a specific employee declaration.
 """
 from datetime import date, datetime, time, timezone
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
@@ -41,6 +42,10 @@ def resolve_preference_occurrence(template, occurrence_date):
         revision = template["revision"]
     except (KeyError, TypeError, ValueError, ZoneInfoNotFoundError):
         raise ValueError("invalid recurring preference template") from None
+    if not isinstance(preference_id, str) or not preference_id.strip():
+        raise ValueError("invalid preference identity")
+    if type(revision) is not int or revision < 1:
+        raise ValueError("revision must be a positive integer")
     if type(weekday) is not int or weekday not in range(7):
         raise ValueError("invalid weekday")
     if start.tzinfo is not None or end.tzinfo is not None or end <= start:
@@ -55,7 +60,7 @@ def resolve_preference_occurrence(template, occurrence_date):
     start_status, start_value = _resolve_boundary(local_start, zone)
     end_status, end_value = _resolve_boundary(local_end, zone)
     result = {
-        "preference_id": preference_id, "revision": revision,
+        "preference_id": preference_id.strip(), "revision": revision,
         "occurrence_date": occurrence_date.isoformat(), "timezone": zone_name,
         "state": "preference_unresolved", "reason": None,
         "start": None, "end": None,
