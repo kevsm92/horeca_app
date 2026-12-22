@@ -20,6 +20,7 @@ CREATE TABLE staff_availability_request (
     updated_at_utc TEXT NOT NULL,
     FOREIGN KEY (staff_member_id, venue_id)
         REFERENCES staff_member(staff_member_id, venue_id) ON DELETE RESTRICT,
+    UNIQUE (request_id, venue_id),
     CHECK (effective_from GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]'),
     CHECK (effective_until GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]'),
     CHECK (effective_from <= effective_until),
@@ -62,7 +63,8 @@ CREATE TABLE staff_availability_audit (
     to_status TEXT NOT NULL CHECK (to_status IN ('pending','accepted','declined','withdrawn')),
     request_revision INTEGER NOT NULL CHECK (request_revision >= 1),
     occurred_at_utc TEXT NOT NULL,
-    FOREIGN KEY (request_id) REFERENCES staff_availability_request(request_id) ON DELETE RESTRICT,
+    FOREIGN KEY (request_id, venue_id)
+        REFERENCES staff_availability_request(request_id, venue_id) ON DELETE RESTRICT,
     CHECK (
         (action = 'submitted' AND from_status IS NULL AND to_status = 'pending' AND request_revision = 1)
         OR
