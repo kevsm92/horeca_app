@@ -44,6 +44,20 @@ class DstResolutionTests(unittest.TestCase):
     def test_non_applicable_date_returns_none(self):
         self.assertIsNone(resolve_preference_occurrence(template(weekday=6), date(2027, 1, 11)))
 
+    def test_rejects_empty_preference_identity(self):
+        invalid = template()
+        invalid["preference_id"] = " "
+        with self.assertRaisesRegex(ValueError, "preference identity"):
+            resolve_preference_occurrence(invalid, date(2027, 1, 10))
+
+    def test_rejects_non_positive_or_boolean_revision(self):
+        for revision in (0, -1, True, "3"):
+            invalid = template()
+            invalid["revision"] = revision
+            with self.subTest(revision=revision):
+                with self.assertRaisesRegex(ValueError, "preference revision"):
+                    resolve_preference_occurrence(invalid, date(2027, 1, 10))
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -43,6 +43,10 @@ def resolve_preference_occurrence(template, occurrence_date):
         raise ValueError("invalid recurring preference template") from None
     if type(weekday) is not int or weekday not in range(7):
         raise ValueError("invalid weekday")
+    if not isinstance(preference_id, str) or not preference_id.strip():
+        raise ValueError("invalid preference identity")
+    if type(revision) is not int or revision < 1:
+        raise ValueError("invalid preference revision")
     if start.tzinfo is not None or end.tzinfo is not None or end <= start:
         raise ValueError("invalid local wall-clock interval")
     if template.get("status") != "active" or occurrence_date.weekday() != weekday:
