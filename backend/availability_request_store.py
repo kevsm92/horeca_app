@@ -22,12 +22,13 @@ def submit_request(db: sqlite3.Connection, *, request: dict, event: dict) -> boo
         db.execute(
             """INSERT INTO staff_availability_request
             (request_id,venue_id,staff_member_id,kind,effective_from,effective_until,
-             timezone,status,revision,created_at_utc,updated_at_utc)
-            VALUES (?,?,?,?,?,?,?,?,?,?,?)""",
+             timezone,status,revision,created_at_utc,updated_at_utc,starts_at_utc,ends_at_utc)
+            VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)""",
             (request["request_id"], request["venue_id"], request["staff_id"],
              "unavailable" if request["kind"] == "unavailable" else "available",
-             request["starts_at"][:10], request["ends_at"][:10], "UTC",
-             "pending", 1, event["occurred_at"], event["occurred_at"]),
+             request["starts_at"][:10], request["ends_at"][:10], request.get("timezone", "UTC"),
+             "pending", 1, event["occurred_at"], event["occurred_at"],
+             request["starts_at"], request["ends_at"]),
         )
         db.execute(
             """INSERT INTO staff_availability_audit
