@@ -44,6 +44,16 @@ class DstResolutionTests(unittest.TestCase):
     def test_non_applicable_date_returns_none(self):
         self.assertIsNone(resolve_preference_occurrence(template(weekday=6), date(2027, 1, 11)))
 
+    def test_revision_must_be_positive_exact_integer(self):
+        for revision in (0, -1, True, 1.0, "3", None):
+            with self.subTest(revision=revision), self.assertRaisesRegex(ValueError, "revision"):
+                resolve_preference_occurrence(template() | {"revision": revision}, date(2027, 1, 10))
+
+    def test_preference_identity_must_be_nonempty_text(self):
+        for identity in ("", "   ", None, 42):
+            with self.subTest(identity=identity), self.assertRaisesRegex(ValueError, "identity"):
+                resolve_preference_occurrence(template() | {"preference_id": identity}, date(2027, 1, 10))
+
 
 if __name__ == "__main__":
     unittest.main()
