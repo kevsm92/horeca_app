@@ -31,6 +31,14 @@ class RestReviewTests(unittest.TestCase):
         self.assertEqual(result["reviews"][0]["reason"], "overlap")
         self.assertEqual(result["reviews"][0]["rest_minutes"], -60)
 
+    def test_nested_shift_does_not_hide_later_overlap(self):
+        result = review_inter_shift_rest(venue_id="v1", minimum_rest_minutes=600,
+            shifts=[self.shift("long", 0, 720), self.shift("nested", 60, 120),
+                    self.shift("later", 240, 300)])
+        self.assertEqual(len(result["reviews"]), 2)
+        self.assertEqual(result["reviews"][1]["shift_ids"], ["long", "later"])
+        self.assertEqual(result["reviews"][1]["reason"], "overlap")
+
     def test_other_staff_and_venue_rows_not_leaked(self):
         result = review_inter_shift_rest(venue_id="v1", minimum_rest_minutes=600,
             shifts=[self.shift("a", 0, 480),
