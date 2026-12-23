@@ -25,6 +25,10 @@ def preview_recurring_availability_conflicts(*, venue_id, staff_id, template,
     kind = template.get("kind")
     if kind not in ("available", "unavailable"):
         raise ValueError("unsupported preference kind")
+    if shifts is None:
+        raise ValueError("trusted shift source is required; missing data is not an empty roster")
+    if not isinstance(shifts, (list, tuple)):
+        raise ValueError("shifts must be a trusted sequence")
     occurrence = resolve_preference_occurrence(template, occurrence_date)
     base = {"venue_id": venue_id, "staff_id": staff_id,
             "preference_id": template.get("preference_id"),
