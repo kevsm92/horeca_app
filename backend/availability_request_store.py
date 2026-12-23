@@ -61,6 +61,10 @@ def transition_request(db: sqlite3.Connection, *, event: dict, expected_revision
     action = event.get("action")
     if action not in ("accepted", "declined", "withdrawn"):
         raise ValueError("unsupported availability transition")
+    # The request owner may withdraw their own request, but must never decide it.
+    # This is an additional persistence invariant, not a substitute for service RBAC.
+    if action in ("accepted", "declined") and event.get("actor_id") == event.get("staff_id"):
+        raise PermissionError("request owner cannot review their own availability request")
     if isinstance(expected_revision, bool) or not isinstance(expected_revision, int) or expected_revision < 1:
         raise ValueError("expected revision must be a positive integer")
     required = ("event_id", "request_id", "venue_id", "staff_id", "actor_id", "occurred_at")

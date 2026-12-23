@@ -48,8 +48,24 @@ class AvailabilityStoreTests(unittest.TestCase):
         self.assertEqual(self.db.execute("select action,from_status,to_status,request_revision from staff_availability_audit where event_id='e2'").fetchone(),("accepted","pending","accepted",2))
     def test_employee_withdrawal_uses_same_atomic_transition_gate(self):
         self.submitted()
-        self.assertTrue(self.transition("withdrawn",actor_id="employee1"))
+        self.assertTrue(self.transition("withdrawn",actor_id="s1"))
         self.assertEqual(self.db.execute("select status,revision from staff_availability_request").fetchone(),("withdrawn",2))
+    def test_request_owner_cannot_accept_or_decline_own_request(self):
+        self.submitted()
+        for action in ("accepted", "declined"):
+            with self.subTest(action=action):
+                with self.assertRaisesRegex(PermissionError, "cannot review their own"):
+                    self.transition(action, actor_id="s1")
+        self.assertEqual(self.db.execute("select status,revision from staff_availability_request").fetchone(), ("pending",1))
+        self.assertEqual(self.db.execute("select count(*) from staff_availability_audit").fetchone()[0], 1)
+
+    def test_self_review_rejection_does_not_consume_event_id(self):
+        self.submitted()
+        with self.assertRaises(PermissionError):
+            self.transition("accepted", actor_id="s1")
+        self.assertTrue(self.transition("accepted", actor_id="manager1"))
+        self.assertEqual(self.db.execute("select status,revision from staff_availability_request").fetchone(), ("accepted",2))
+
     def test_declined_transition_supported(self):
         self.submitted()
         self.assertTrue(self.transition("declined"))
