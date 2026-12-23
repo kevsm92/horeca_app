@@ -50,6 +50,14 @@ class AvailabilityStoreTests(unittest.TestCase):
         self.submitted()
         self.assertTrue(self.transition("withdrawn",actor_id="employee1"))
         self.assertEqual(self.db.execute("select status,revision from staff_availability_request").fetchone(),("withdrawn",2))
+    def test_request_owner_cannot_accept_or_decline_and_state_is_unchanged(self):
+        self.submitted()
+        for action in ("accepted", "declined"):
+            with self.assertRaises(PermissionError):
+                self.transition(action, actor_id="s1")
+            self.assertEqual(self.db.execute("select status,revision from staff_availability_request").fetchone(), ("pending",1))
+            self.assertEqual(self.db.execute("select count(*) from staff_availability_audit").fetchone()[0], 1)
+
     def test_declined_transition_supported(self):
         self.submitted()
         self.assertTrue(self.transition("declined"))
