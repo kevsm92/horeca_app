@@ -60,6 +60,16 @@ class RecurringAvailabilityConflictTests(unittest.TestCase):
         self.assertEqual(result["reason"], "dst_gap")
         self.assertNotIn("occurrence_start_utc", result)
 
+    def test_missing_shift_source_is_not_silently_treated_as_empty(self):
+        with self.assertRaisesRegex(ValueError, "missing data is not an empty roster"):
+            preview_recurring_availability_conflicts(venue_id="v1", staff_id="s1",
+                template=self.template(), occurrence_date=date(2026, 12, 21), shifts=None)
+
+    def test_invalid_shift_source_shape_rejected(self):
+        with self.assertRaisesRegex(ValueError, "trusted sequence"):
+            preview_recurring_availability_conflicts(venue_id="v1", staff_id="s1",
+                template=self.template(), occurrence_date=date(2026, 12, 21), shifts={"items": []})
+
     def test_preference_scope_mismatch_rejected(self):
         with self.assertRaises(PermissionError):
             preview_recurring_availability_conflicts(venue_id="v2", staff_id="s1",
