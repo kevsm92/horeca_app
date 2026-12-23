@@ -36,3 +36,23 @@ class RosterRevisionTests(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+class CrossTimezoneOverlapTests(unittest.TestCase):
+    def test_overlap_is_detected_across_different_utc_offsets(self):
+        plus_two = timezone(timedelta(hours=2))
+        plus_one = timezone(timedelta(hours=1))
+        shifts = (
+            Shift('fictional-1', datetime(2026, 12, 23, 12, tzinfo=plus_two), datetime(2026, 12, 23, 14, tzinfo=plus_two), 'bar'),
+            Shift('fictional-1', datetime(2026, 12, 23, 11, 30, tzinfo=plus_one), datetime(2026, 12, 23, 12, 30, tzinfo=plus_one), 'kitchen'),
+        )
+        with self.assertRaises(RosterConflict):
+            self.propose(shifts)
+
+    def test_adjacent_shifts_across_different_utc_offsets_are_allowed(self):
+        plus_two = timezone(timedelta(hours=2))
+        plus_one = timezone(timedelta(hours=1))
+        shifts = (
+            Shift('fictional-1', datetime(2026, 12, 23, 12, tzinfo=plus_two), datetime(2026, 12, 23, 13, tzinfo=plus_two), 'bar'),
+            Shift('fictional-1', datetime(2026, 12, 23, 12, tzinfo=plus_one), datetime(2026, 12, 23, 13, tzinfo=plus_one), 'kitchen'),
+        )
+        self.propose(shifts)
