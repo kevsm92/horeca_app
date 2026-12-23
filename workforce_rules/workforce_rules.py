@@ -74,18 +74,19 @@ def validate_catalogue(rules: Sequence[RuleVersion]) -> None:
         r.jurisdiction, r.sector_code, r.worker_category, r.rule_kind,
         r.effective_from, r.rule_id
     ))
-    previous = None
+    active = None
+    active_end = None
+    active_key = None
     for rule in ordered:
-        if previous is not None and (
-            previous.jurisdiction, previous.sector_code,
-            previous.worker_category, previous.rule_kind
-        ) == (
-            rule.jurisdiction, rule.sector_code,
-            rule.worker_category, rule.rule_kind
-        ):
-            if previous.effective_until is None or rule.effective_from < previous.effective_until:
-                raise ValueError(f"overlapping rule intervals: {previous.rule_id}, {rule.rule_id}")
-        previous = rule
+        key = (rule.jurisdiction, rule.sector_code,
+               rule.worker_category, rule.rule_kind)
+        if key != active_key:
+            active, active_end, active_key = rule, rule.effective_until, key
+            continue
+        if active_end is None or rule.effective_from < active_end:
+            raise ValueError(f"overlapping rule intervals: {active.rule_id}, {rule.rule_id}")
+        if rule.effective_until is None or rule.effective_until > active_end:
+            active, active_end = rule, rule.effective_until
 
 
 def resolve_rules(*, venue: VenueClassification, worker: WorkerScope,
