@@ -61,6 +61,11 @@ def transition_request(db: sqlite3.Connection, *, event: dict, expected_revision
     action = event.get("action")
     if action not in ("accepted", "declined", "withdrawn"):
         raise ValueError("unsupported availability transition")
+    # Persistence-level defence in depth: a manager terminal decision must
+    # never be authored by the employee who owns the request. Withdrawal is
+    # intentionally separate because the employee is expected to withdraw it.
+    if action in ("accepted", "declined") and event.get("actor_id") == event.get("staff_id"):
+        raise PermissionError("request owner cannot review their own availability")
     if isinstance(expected_revision, bool) or not isinstance(expected_revision, int) or expected_revision < 1:
         raise ValueError("expected revision must be a positive integer")
     required = ("event_id", "request_id", "venue_id", "staff_id", "actor_id", "occurred_at")
