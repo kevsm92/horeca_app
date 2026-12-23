@@ -8,7 +8,7 @@ Added a pure Python projection from an already authorized, venue-filtered qualif
 - Configured descending reminder offsets determine the upcoming window; no universal expiry threshold is embedded.
 - Distinguishes UPCOMING, EXPIRED, UNVERIFIED, NO_EXPIRY and POLICY_UNKNOWN.
 - Revoked and superseded records are omitted.
-- Duplicate queue identities retain the highest source revision.
+- Duplicate queue identities are idempotent only when source revisions agree; conflicting revisions fail closed.
 - Read-only: no acknowledgement, verification, renewal, station eligibility, shift mutation or outbound messages.
 
 ## Security boundary
