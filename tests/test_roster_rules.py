@@ -1,4 +1,5 @@
 from datetime import datetime, timedelta, timezone
+from zoneinfo import ZoneInfo
 import pytest
 from horeca_ops.roster_rules import find_staff_shift_overlaps
 
@@ -48,3 +49,12 @@ def test_cross_midnight_overlap_is_detected():
 def test_invalid_shift_bounds_or_duplicate_ids_fail_closed(items):
     with pytest.raises(ValueError):
         find_staff_shift_overlaps(items)
+
+
+def test_dst_fallback_uses_absolute_instants_not_ambiguous_wall_clock_order():
+    brussels = ZoneInfo("Europe/Brussels")
+    # On the autumn clock change, 02:30 CEST is followed by 02:15 CET.
+    start = datetime(2026, 10, 25, 2, 30, tzinfo=brussels, fold=0)
+    end = datetime(2026, 10, 25, 2, 15, tzinfo=brussels, fold=1)
+    assert end.astimezone(UTC) > start.astimezone(UTC)
+    assert find_staff_shift_overlaps([shift("dst", "s1", start, end)]) == ()
