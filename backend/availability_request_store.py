@@ -88,6 +88,11 @@ def transition_request(db: sqlite3.Connection, *, event: dict, expected_revision
         ).fetchone()
         if row is None or row[0] != event["staff_id"]:
             raise PermissionError("availability request scope mismatch")
+        # A request owner may withdraw their own request, but cannot decide it.
+        # Enforce this at the persistence boundary as defense in depth; the
+        # authenticated service must still check reviewer capability/membership.
+        if action in ("accepted", "declined") and event["actor_id"] == row[0]:
+            raise PermissionError("request owner cannot review own availability request")
         if row[1] != "pending" or row[2] != expected_revision:
             raise RuntimeError("availability revision conflict")
         changed = db.execute(

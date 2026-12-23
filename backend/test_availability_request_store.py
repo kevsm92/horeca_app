@@ -54,6 +54,32 @@ class AvailabilityStoreTests(unittest.TestCase):
         self.submitted()
         self.assertTrue(self.transition("declined"))
         self.assertEqual(self.db.execute("select status from staff_availability_request").fetchone()[0],"declined")
+    def test_request_owner_cannot_accept_or_decline_own_request(self):
+        self.submitted()
+        for action in ("accepted", "declined"):
+            with self.subTest(action=action):
+                with self.assertRaisesRegex(PermissionError, "cannot review own"):
+                    self.transition(action, actor_id="s1", event_id=f"self-{action}")
+                self.assertEqual(
+                    self.db.execute("select status,revision from staff_availability_request").fetchone(),
+                    ("pending", 1),
+                )
+                self.assertEqual(
+                    self.db.execute("select count(*) from staff_availability_audit").fetchone()[0],
+                    1,
+                )
+
+    def test_request_owner_may_still_withdraw_own_request(self):
+        self.submitted()
+        self.assertTrue(self.transition("withdrawn", actor_id="s1"))
+        self.assertEqual(
+            self.db.execute("select status,revision from staff_availability_request").fetchone(),
+            ("withdrawn", 2),
+        )
+        self.assertEqual(
+            self.db.execute("select count(*) from staff_availability_audit").fetchone()[0],
+            2,
+        )
     def test_stale_revision_and_second_transition_fail_without_audit(self):
         self.submitted()
         with self.assertRaises(RuntimeError): self.transition(expected_revision=0)
