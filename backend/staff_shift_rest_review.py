@@ -37,20 +37,23 @@ def review_inter_shift_rest(*, venue_id, shifts, minimum_rest_minutes):
 
     scoped.sort(key=lambda item: (item[0], item[1], item[3]))
     reviews = []
-    for previous, following in zip(scoped, scoped[1:]):
-        staff_a, _, end_a, id_a = previous
-        staff_b, start_b, _, id_b = following
-        if staff_a != staff_b:
-            continue
-        minutes = int((start_b - end_a).total_seconds() // 60)
-        if minutes < minimum_rest_minutes:
-            reviews.append({
-                "staff_id": staff_a,
-                "shift_ids": [id_a, id_b],
-                "rest_minutes": minutes,
-                "required_rest_minutes": minimum_rest_minutes,
-                "state": "review_required",
-                "reason": "overlap" if minutes < 0 else "short_rest",
-            })
+    previous_staff = previous_id = None
+    previous_end = None
+    for staff, start, end, ident in scoped:
+        if staff == previous_staff:
+            minutes = int((start - previous_end).total_seconds() // 60)
+            if minutes < minimum_rest_minutes:
+                reviews.append({
+                    "staff_id": staff,
+                    "shift_ids": [previous_id, ident],
+                    "rest_minutes": minutes,
+                    "required_rest_minutes": minimum_rest_minutes,
+                    "state": "review_required",
+                    "reason": "overlap" if minutes < 0 else "short_rest",
+                })
+            if end > previous_end:
+                previous_end, previous_id = end, ident
+        else:
+            previous_staff, previous_end, previous_id = staff, end, ident
     return {"venue_id": venue_id, "policy_threshold_minutes": minimum_rest_minutes,
             "state": "advisory_only", "reviews": reviews}
