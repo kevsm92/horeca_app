@@ -34,10 +34,7 @@ class RosterRevisionTests(unittest.TestCase):
     def test_cross_midnight(self):
         self.assertEqual(self.propose((shift(13, 19),)), 1)
 
-if __name__ == '__main__':
-    unittest.main()
-
-class CrossTimezoneOverlapTests(unittest.TestCase):
+class CrossTimezoneOverlapTests(RosterRevisionTests):
     def test_overlap_is_detected_across_different_utc_offsets(self):
         plus_two = timezone(timedelta(hours=2))
         plus_one = timezone(timedelta(hours=1))
@@ -56,3 +53,6 @@ class CrossTimezoneOverlapTests(unittest.TestCase):
             Shift('fictional-1', datetime(2026, 12, 23, 12, tzinfo=plus_one), datetime(2026, 12, 23, 13, tzinfo=plus_one), 'kitchen'),
         )
         self.propose(shifts)
+
+if __name__ == '__main__':
+    unittest.main()
