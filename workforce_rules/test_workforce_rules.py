@@ -42,6 +42,12 @@ class WorkforceRuleTests(unittest.TestCase):
             validate_catalogue([rule("a", "2026-01-01", "2026-07-01"),
                                 rule("b", "2026-06-30")])
 
+    def test_nested_interval_does_not_hide_later_overlap(self):
+        with self.assertRaisesRegex(ValueError, "overlapping"):
+            validate_catalogue([rule("wide", "2026-01-01", "2026-12-01"),
+                                rule("nested", "2026-02-01", "2026-03-01"),
+                                rule("later", "2026-04-01", "2027-01-01")])
+
     def test_pending_legal_review_is_not_advisory_pass(self):
         pending = rule("pending", "2026-01-01", status=ReviewStatus.LEGAL_REVIEW_REQUIRED)
         result = resolve_rules(venue=self.venue, worker=self.worker,
