@@ -86,6 +86,20 @@ def test_attendance_events_are_immutable(db):
     with pytest.raises(sqlite3.IntegrityError,match="immutable"):
         db.execute("DELETE FROM kiosk_attendance_events")
 
+def test_event_identity_is_scoped_by_venue_even_when_device_and_key_repeat(db):
+    first = record(db, "clock_in", "shared-key")
+    other_venue = KioskPrincipal("venue-b", "kiosk-a", True)
+    second = record_kiosk_event(
+        db, kiosk=other_venue, staff_id="fictional-staff-a",
+        event_type="clock_in", idempotency_key="shared-key",
+        server_now=NOW, staff_active=lambda venue, staff: venue == "venue-b",
+    )
+    assert first[0] != second[0]
+    assert first[1] == "venue-a"
+    assert second[1] == "venue-b"
+    assert db.execute("SELECT count(*) FROM kiosk_attendance_events").fetchone()[0] == 2
+
+
 def test_schedule_is_not_used_to_create_presence(db):
     state=read_attendance_state(db,kiosk=KIOSK,staff_id="fictional-staff-a",
         staff_active=ACTIVE)
