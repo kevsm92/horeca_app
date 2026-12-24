@@ -2,9 +2,11 @@
 
 Availability is a preference, never a published shift or a clock/presence event.
 Callers must persist the returned request and event atomically and enforce
-idempotency on event_id. All timestamps are timezone-aware and normalized UTC.
+idempotency on event_id. Event instants are normalized to UTC while the venue's
+IANA timezone is retained separately for calendar interpretation and display.
 """
 from datetime import timezone
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 STATUSES = frozenset({"pending", "accepted", "declined", "withdrawn"})
 AVAILABILITY_KINDS = frozenset({"unavailable", "preferred"})
@@ -13,7 +15,7 @@ REVIEW_CAPABILITY = "staff.availability.review"
 
 def submit_availability(*, venue_id, staff_id, principal, starts_at, ends_at,
                         request_id, event_id, occurred_at,
-                        kind="unavailable"):
+                        kind="unavailable", venue_timezone="UTC"):
     """Create a pending availability constraint for the authenticated employee."""
     if not getattr(principal, "authenticated", False):
         raise PermissionError("authentication required")
@@ -25,6 +27,12 @@ def submit_availability(*, venue_id, staff_id, principal, starts_at, ends_at,
         raise ValueError("stable identifiers required")
     if kind not in AVAILABILITY_KINDS:
         raise ValueError("kind must be unavailable or preferred")
+    if not isinstance(venue_timezone, str) or not venue_timezone.strip():
+        raise ValueError("venue IANA timezone required")
+    try:
+        ZoneInfo(venue_timezone)
+    except (ZoneInfoNotFoundError, ValueError):
+        raise ValueError("unknown venue IANA timezone") from None
     for value in (starts_at, ends_at, occurred_at):
         if value.tzinfo is None or value.utcoffset() is None:
             raise ValueError("timezone-aware timestamps required")
@@ -44,7 +52,7 @@ def submit_availability(*, venue_id, staff_id, principal, starts_at, ends_at,
     request = {
         "request_id": request_id, "venue_id": venue_id, "staff_id": staff_id,
         "kind": kind, "starts_at": start.isoformat(), "ends_at": end.isoformat(),
-        "status": "pending", "revision": 1,
+        "timezone": venue_timezone, "status": "pending", "revision": 1,
     }
     event = {
         "event_id": event_id, "request_id": request_id, "venue_id": venue_id,
