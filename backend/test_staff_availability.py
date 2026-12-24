@@ -148,6 +148,21 @@ class AvailabilityTests(unittest.TestCase):
             withdraw_availability(request=withdrawn, principal=self.employee,
                 expected_revision=2, event_id="evt-4", occurred_at=self.now)
 
+    def test_venue_iana_timezone_is_preserved_separately_from_utc_instants(self):
+        brussels = ZoneInfo("Europe/Brussels")
+        request, _ = self.submit(
+            starts_at=datetime(2027, 1, 4, 9, 0, tzinfo=brussels),
+            ends_at=datetime(2027, 1, 4, 17, 0, tzinfo=brussels),
+            venue_timezone="Europe/Brussels",
+        )
+        self.assertEqual(request["timezone"], "Europe/Brussels")
+        self.assertEqual(request["starts_at"], "2027-01-04T08:00:00+00:00")
+
+    def test_unknown_or_blank_venue_timezone_is_rejected(self):
+        for value in ("", "Mars/Olympus", None, 42):
+            with self.subTest(value=value), self.assertRaises(ValueError):
+                self.submit(venue_timezone=value)
+
 
 if __name__ == "__main__":
     unittest.main()
