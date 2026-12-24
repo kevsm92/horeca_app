@@ -1,7 +1,7 @@
 import unittest
 from datetime import datetime, timezone
 from types import SimpleNamespace
-from employee_shift_swap_offer import create_offer, respond_to_offer
+from employee_shift_swap_offer import create_offer, respond_to_offer, review_offer
 
 class EmployeeShiftSwapOfferTests(unittest.TestCase):
     def setUp(self):
@@ -41,3 +41,59 @@ class EmployeeShiftSwapOfferTests(unittest.TestCase):
         offer=self.create()
         with self.assertRaises(ValueError): respond_to_offer(offer=offer,principal=self.recipient,decision='accept',expected_roster_revision=7,responded_at=datetime(2026,12,21,12))
 if __name__=='__main__': unittest.main()
+
+
+    def test_manager_approval_is_authorized_and_does_not_mutate_roster(self):
+        accepted = respond_to_offer(offer=self.create(), principal=self.recipient,
+            decision="accept", expected_roster_revision=7, responded_at=self.now)
+        manager = SimpleNamespace(authenticated=True, venue_id="fictional-a",
+            staff_id="manager-1", actor_id="manager-1", role="manager",
+            capabilities=frozenset({"staff.shift_swap.review"}))
+        reviewed = review_offer(offer=accepted, principal=manager, decision="approve",
+            expected_roster_revision=7, reviewed_at=self.now)
+        self.assertEqual(reviewed["status"], "manager_approved_pending_roster_change")
+        self.assertEqual(reviewed["manager_actor_id"], "manager-1")
+        self.assertFalse(reviewed["roster_mutated"])
+        self.assertFalse(reviewed["notifications_sent"])
+
+    def test_manager_rejection_closes_offer_without_roster_mutation(self):
+        accepted = respond_to_offer(offer=self.create(), principal=self.recipient,
+            decision="accept", expected_roster_revision=7, responded_at=self.now)
+        manager = SimpleNamespace(authenticated=True, venue_id="fictional-a",
+            staff_id="manager-1", actor_id="manager-1", role="manager",
+            capabilities=frozenset({"staff.shift_swap.review"}))
+        reviewed = review_offer(offer=accepted, principal=manager, decision="reject",
+            expected_roster_revision=7, reviewed_at=self.now)
+        self.assertEqual(reviewed["status"], "manager_rejected")
+        self.assertFalse(reviewed["roster_mutated"])
+
+    def test_swap_participants_cannot_review_and_missing_capability_is_denied(self):
+        accepted = respond_to_offer(offer=self.create(), principal=self.recipient,
+            decision="accept", expected_roster_revision=7, responded_at=self.now)
+        for staff_id, capabilities in (("worker-1", {"staff.shift_swap.review"}),
+                                       ("worker-2", {"staff.shift_swap.review"}),
+                                       ("manager-1", set())):
+            manager = SimpleNamespace(authenticated=True, venue_id="fictional-a",
+                staff_id=staff_id, actor_id=staff_id, role="manager",
+                capabilities=frozenset(capabilities))
+            with self.assertRaises(PermissionError):
+                review_offer(offer=accepted, principal=manager, decision="approve",
+                    expected_roster_revision=7, reviewed_at=self.now)
+
+    def test_stale_revision_invalid_decision_and_repeat_review_fail(self):
+        accepted = respond_to_offer(offer=self.create(), principal=self.recipient,
+            decision="accept", expected_roster_revision=7, responded_at=self.now)
+        manager = SimpleNamespace(authenticated=True, venue_id="fictional-a",
+            staff_id="manager-1", actor_id="manager-1", role="manager",
+            capabilities=frozenset({"staff.shift_swap.review"}))
+        with self.assertRaises(ValueError):
+            review_offer(offer=accepted, principal=manager, decision="approve",
+                expected_roster_revision=8, reviewed_at=self.now)
+        with self.assertRaises(ValueError):
+            review_offer(offer=accepted, principal=manager, decision="maybe",
+                expected_roster_revision=7, reviewed_at=self.now)
+        reviewed = review_offer(offer=accepted, principal=manager, decision="approve",
+            expected_roster_revision=7, reviewed_at=self.now)
+        with self.assertRaises(ValueError):
+            review_offer(offer=reviewed, principal=manager, decision="reject",
+                expected_roster_revision=7, reviewed_at=self.now)

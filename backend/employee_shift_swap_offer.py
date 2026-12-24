@@ -49,3 +49,35 @@ def respond_to_offer(*, offer, principal, decision, expected_roster_revision, re
     return {**offer, "status": "pending_manager" if decision == "accept" else "declined",
             "recipient_decision": decision, "responded_at_utc": responded_at.isoformat(),
             "manager_review_required": decision == "accept", "roster_mutated": False}
+
+
+def review_offer(*, offer, principal, decision, expected_roster_revision, reviewed_at):
+    """Manager approves/rejects a recipient-accepted offer without editing shifts."""
+    if not getattr(principal, "authenticated", False):
+        raise PermissionError("authentication required")
+    if not isinstance(offer, dict) or getattr(principal, "venue_id", None) != offer.get("venue_id"):
+        raise PermissionError("cross-venue offer")
+    if getattr(principal, "role", None) not in ("manager", "owner", "hr_manager"):
+        raise PermissionError("manager role required")
+    if "staff.shift_swap.review" not in getattr(principal, "capabilities", frozenset()):
+        raise PermissionError("shift-swap review capability required")
+    if getattr(principal, "staff_id", None) in (offer.get("offered_by_staff_id"), offer.get("recipient_staff_id")):
+        raise PermissionError("swap participants cannot approve their own offer")
+    if offer.get("status") != "pending_manager" or offer.get("manager_review_required") is not True:
+        raise ValueError("offer is not awaiting manager review")
+    if type(expected_roster_revision) is not int or expected_roster_revision != offer.get("roster_revision"):
+        raise ValueError("stale roster revision")
+    if decision not in ("approve", "reject"):
+        raise ValueError("decision must be approve or reject")
+    if not isinstance(reviewed_at, datetime) or reviewed_at.tzinfo is None or reviewed_at.utcoffset() is None:
+        raise ValueError("timezone-aware review timestamp required")
+    return {
+        **offer,
+        "status": "manager_approved_pending_roster_change" if decision == "approve" else "manager_rejected",
+        "manager_decision": decision,
+        "manager_actor_id": principal.actor_id,
+        "manager_reviewed_at_utc": reviewed_at.isoformat(),
+        "manager_review_required": False,
+        "roster_mutated": False,
+        "notifications_sent": False,
+    }
