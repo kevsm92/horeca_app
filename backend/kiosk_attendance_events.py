@@ -78,6 +78,13 @@ def record_kiosk_event(db, *, kiosk, staff_id, event_type, idempotency_key,
          "device_observed_at": observed},
         sort_keys=True, separators=(",", ":"),
     )
+    # The database uniqueness scope is (venue, device, idempotency key).
+    # Encode that same tuple injectively in the global primary key; device IDs
+    # are not assumed globally unique across venues.
+    event_id = json.dumps(
+        [kiosk.venue_id, kiosk.device_id, idempotency_key],
+        ensure_ascii=False, separators=(",", ":"),
+    )
     with db:
         db.execute("BEGIN IMMEDIATE")
         prior = db.execute("""SELECT event_id,canonical_payload FROM kiosk_attendance_events
@@ -106,7 +113,6 @@ def record_kiosk_event(db, *, kiosk, staff_id, event_type, idempotency_key,
         next_work = 1 if event_type in {"clock_in", "break_start", "break_end"} else 0
         next_break = 1 if event_type == "break_start" else 0
         new_revision = revision + 1
-        event_id = f"{kiosk.device_id}:{idempotency_key}"
         db.execute("""INSERT INTO kiosk_attendance_events
             (event_id,venue_id,device_id,staff_id,event_type,occurred_at,
              device_observed_at,idempotency_key,canonical_payload,recorded_at,source,schema_version)
