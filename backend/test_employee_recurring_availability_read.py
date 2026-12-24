@@ -63,6 +63,7 @@ class EmployeeRecurringAvailabilityReadTests(unittest.TestCase):
         result = employee_recurring_availability(db=self.db, principal=self.principal)
         self.assertEqual(result["data_scope"], "own_recurring_preferences_only")
         self.assertEqual(result["semantics"], "advisory_not_shift_or_attendance")
+        self.assertEqual(set(result), {"preferences", "data_scope", "semantics"})
         self.assertEqual(len(result["preferences"]), 1)
         item = result["preferences"][0]
         self.assertEqual(item["preference_id"], "pref-own")

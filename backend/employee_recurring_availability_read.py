@@ -30,8 +30,6 @@ def employee_recurring_availability(*, db, principal):
             raise ValueError("unexpected recurring preference storage row")
         preferences.append(dict(zip(_FIELDS, row)))
     return {
-        "venue_id": venue_id,
-        "employee_id": employee_id,
         "preferences": preferences,
         "data_scope": "own_recurring_preferences_only",
         "semantics": "advisory_not_shift_or_attendance",
