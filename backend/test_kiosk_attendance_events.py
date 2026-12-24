@@ -2,7 +2,7 @@
 import sqlite3
 from datetime import datetime, timedelta, timezone
 import pytest
-from kiosk_attendance_events import (
+from backend.kiosk_attendance_events import (
     AttendanceConflict, KioskPrincipal, init_schema,
     read_attendance_state, record_kiosk_event,
 )
