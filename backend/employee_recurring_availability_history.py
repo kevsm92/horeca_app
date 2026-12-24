@@ -35,8 +35,6 @@ def employee_recurring_availability_history(*, db, principal, preference_id,
     if any(len(row) != len(fields) for row in rows):
         raise ValueError("unexpected availability audit storage row")
     return {
-        "venue_id": venue_id,
-        "employee_id": employee_id,
         "preference_id": preference_id,
         "events": [dict(zip(fields, row)) for row in rows],
         "data_scope": "own_preference_audit_only",
