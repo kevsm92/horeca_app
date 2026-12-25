@@ -81,3 +81,37 @@ def review_offer(*, offer, principal, decision, expected_roster_revision, review
         "roster_mutated": False,
         "notifications_sent": False,
     }
+
+
+def withdraw_offer(*, offer, principal, withdrawn_at):
+    """Allow the offering employee to withdraw before manager approval.
+
+    This is a domain transition only. Persistence must append an audit event
+    transactionally; it never edits a roster or sends a notification.
+    """
+    if not getattr(principal, "authenticated", False):
+        raise PermissionError("authentication required")
+    if not isinstance(offer, dict) or getattr(principal, "venue_id", None) != offer.get("venue_id"):
+        raise PermissionError("cross-venue offer")
+    if getattr(principal, "staff_id", None) != offer.get("offered_by_staff_id"):
+        raise PermissionError("only the offering employee may withdraw")
+    if offer.get("status") not in ("pending_recipient", "pending_manager"):
+        raise ValueError("offer is not withdrawable")
+    if not isinstance(withdrawn_at, datetime) or withdrawn_at.tzinfo is None or withdrawn_at.utcoffset() is None:
+        raise ValueError("timezone-aware withdrawal timestamp required")
+    created = offer.get("created_at_utc")
+    if not isinstance(created, str):
+        raise ValueError("offer creation timestamp required")
+    try:
+        created_at = datetime.fromisoformat(created.replace("Z", "+00:00"))
+    except ValueError:
+        raise ValueError("invalid offer creation timestamp") from None
+    if created_at.tzinfo is None or created_at.utcoffset() is None or withdrawn_at < created_at:
+        raise ValueError("withdrawal cannot precede offer creation")
+    actor_id = getattr(principal, "actor_id", None)
+    if not isinstance(actor_id, str) or not actor_id.strip():
+        raise PermissionError("authenticated actor identity required")
+    return {**offer, "status": "withdrawn", "withdrawn_by_actor_id": actor_id,
+            "withdrawn_at_utc": withdrawn_at.isoformat(),
+            "manager_review_required": False, "roster_mutated": False,
+            "notifications_sent": False}
