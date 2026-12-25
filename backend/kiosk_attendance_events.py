@@ -19,6 +19,7 @@ class KioskPrincipal:
     device_id: str
     authenticated: bool
     enabled: bool = True
+    generation: int = 0
 
 
 class AttendanceConflict(ValueError):
