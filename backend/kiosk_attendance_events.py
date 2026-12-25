@@ -57,7 +57,8 @@ def init_schema(db):
 
 
 def record_kiosk_event(db, *, kiosk, staff_id, event_type, idempotency_key,
-                       server_now, staff_active, device_observed_at=None):
+                       server_now, staff_active, device_observed_at=None,
+                       principal_revalidator=None):
     """Record one trusted kiosk event; exact retries return the original event."""
     if (not isinstance(kiosk, KioskPrincipal) or not kiosk.authenticated
             or not kiosk.enabled or not kiosk.venue_id or not kiosk.device_id):
@@ -87,6 +88,11 @@ def record_kiosk_event(db, *, kiosk, staff_id, event_type, idempotency_key,
     )
     with db:
         db.execute("BEGIN IMMEDIATE")
+        # Revalidate the registry principal while holding the same write lock
+        # as the attendance append; rotation/revocation cannot race this write.
+        if principal_revalidator is not None:
+            if not callable(principal_revalidator) or not principal_revalidator(db, kiosk):
+                raise PermissionError("active kiosk device required")
         prior = db.execute("""SELECT event_id,canonical_payload FROM kiosk_attendance_events
             WHERE venue_id=? AND device_id=? AND idempotency_key=?""",
             (kiosk.venue_id, kiosk.device_id, idempotency_key)).fetchone()
