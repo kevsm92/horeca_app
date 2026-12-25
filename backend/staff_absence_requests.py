@@ -1,4 +1,4 @@
-""""Privacy-minimal employee absence request submission (domain-only).
+"""Privacy-minimal employee absence request submission (domain-only).
 
 Submission records dates and workflow provenance only. It deliberately accepts
 no diagnosis, symptoms, certificate, or free-text reason. Persistence and HTTP
