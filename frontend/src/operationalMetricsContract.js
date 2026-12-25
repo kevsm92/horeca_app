@@ -14,7 +14,7 @@ const fail=()=>{throw new OperationalMetricsContractError();};
 const record=v=>v!==null&&typeof v==='object'&&!Array.isArray(v);
 // Date.parse alone normalizes some impossible dates (for example February 30).
 // Validate calendar and clock components before accepting an ISO-8601 instant.
-const INSTANT_PATTERN=/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.\d+)?(Z|([+-])(\d{2}):(\d{2}))$/;
+const INSTANT_PATTERN=/^(\\d{4})-(\\d{2})-(\\d{2})T(\\d{2}):(\\d{2}):(\\d{2})(?:\\.\\d+)?(Z|([+-])(\\d{2}):(\\d{2}))$/;
 const instant=v=>{
   if(typeof v!=='string')return false;
   const match=INSTANT_PATTERN.exec(v);
@@ -44,11 +44,16 @@ export function parseOperationalMetrics(payload,{expectedVenueId,range}={}){
   const kpis={};
   for(const name of OPERATIONAL_KPIS){
     const metric=payload.kpis[name];
-    if(!record(metric)||!['available','unavailable'].includes(metric.status)||
+    if(!record(metric)||!['available','unavailable','stale'].includes(metric.status)||
        !(metric.source===null||(typeof metric.source==='string'&&metric.source.trim()))||
        !(metric.as_of===null||instant(metric.as_of)))fail();
     if(metric.status==='available'){
       if(!Number.isSafeInteger(metric.value)||metric.value<0||typeof metric.source!=='string')fail();
+    }else if(metric.status==='stale'){
+      // Python may downgrade an old but otherwise valid observation to stale.
+      // Keep its value and original source timestamp; never relabel it current.
+      if(!Number.isSafeInteger(metric.value)||metric.value<0||
+         typeof metric.source!=='string'||!metric.source.trim()||metric.as_of===null)fail();
     }else if(metric.value!==null)fail();
     kpis[name]=Object.freeze({value:metric.value,status:metric.status,source:metric.source,asOf:metric.as_of});
   }
