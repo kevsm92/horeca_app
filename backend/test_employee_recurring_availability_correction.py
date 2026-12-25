@@ -17,6 +17,7 @@ class AvailabilityCorrectionWorkflowTests(unittest.TestCase):
         self.db.executescript((ROOT / "migrations/2026-12-10_staff_identity.sql").read_text())
         self.db.executescript((ROOT / "migrations/2026-12-24_recurring_weekly_availability.sql").read_text())
         self.db.executescript((ROOT / "migrations/2026-12-25_availability_correction_requests.sql").read_text())
+        self.db.executescript((ROOT / "migrations/2026-12-25_availability_correction_request_guards.sql").read_text())
         self.db.execute("INSERT INTO staff_member VALUES (?,?,?,?,?,?)",
                         ("staff-a", "venue-a", "Synthetic employee", "active",
                          "2026-12-25T00:00:00Z", "2026-12-25T00:00:00Z"))
@@ -96,6 +97,38 @@ class AvailabilityCorrectionWorkflowTests(unittest.TestCase):
         self.assertEqual(self.db.execute(
             "SELECT status FROM staff_weekly_availability_correction_request"
         ).fetchone()[0], "pending")
+
+    def test_request_rows_cannot_be_rewritten_or_deleted(self):
+        self.submit()
+        with self.assertRaisesRegex(sqlite3.IntegrityError, "lifecycle is immutable"):
+            self.db.execute(
+                """UPDATE staff_weekly_availability_correction_request
+                   SET reason='silently changed', status='approved',
+                       reviewed_by='manager-a', reviewed_at_utc='2026-12-25T11:00:00Z'
+                   WHERE venue_id='venue-a' AND request_id='req-1'"""
+            )
+        with self.assertRaisesRegex(sqlite3.IntegrityError, "retained for audit"):
+            self.db.execute(
+                "DELETE FROM staff_weekly_availability_correction_request "
+                "WHERE venue_id='venue-a' AND request_id='req-1'"
+            )
+        self.assertEqual(self.db.execute(
+            "SELECT status,reason FROM staff_weekly_availability_correction_request"
+        ).fetchone(), ("pending", "Availability changed"))
+
+        self.assertTrue(review_availability_correction(
+            db=self.db, principal=self.manager, request_id="req-1", decision="rejected",
+            event_id="review-guard", reviewed_at_utc="2026-12-25T11:00:00Z"))
+        with self.assertRaisesRegex(sqlite3.IntegrityError, "lifecycle is immutable"):
+            self.db.execute(
+                """UPDATE staff_weekly_availability_correction_request
+                   SET review_note='rewritten' WHERE venue_id='venue-a' AND request_id='req-1'"""
+            )
+        with self.assertRaisesRegex(sqlite3.IntegrityError, "retained for audit"):
+            self.db.execute(
+                "DELETE FROM staff_weekly_availability_correction_request "
+                "WHERE venue_id='venue-a' AND request_id='req-1'"
+            )
 
     def test_invalid_times_and_untrusted_identity_are_rejected(self):
         with self.assertRaisesRegex(ValueError, "valid 24-hour"):
