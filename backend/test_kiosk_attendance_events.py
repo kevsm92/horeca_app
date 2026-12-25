@@ -149,3 +149,43 @@ def test_registry_revalidation_blocks_revoked_or_rotated_device_inside_write(db)
             principal_revalidator=current_registry_check,
         )
     assert db.execute("SELECT count(*) FROM kiosk_attendance_events").fetchone()[0] == 1
+
+def test_registry_rotation_blocks_previously_authenticated_principal(db):
+    init_kiosk_device_schema(db)
+    allow = lambda actor, venue: actor == "manager-a" and venue == "venue-a"
+    enrolled = enroll_kiosk(
+        db, manager_id="manager-a", venue_id="venue-a",
+        can_manage_kiosk=allow, now=NOW,
+    )
+    auth = authenticate_kiosk(
+        db, device_id=enrolled.device_id, credential=enrolled.credential,
+    )
+    previously_authenticated = KioskPrincipal(
+        auth.venue_id, auth.device_id, True, True, auth.generation,
+    )
+
+    def current_registry_check(conn, kiosk):
+        row = conn.execute(
+            "SELECT venue_id,enabled,generation FROM kiosk_devices WHERE device_id=?",
+            (kiosk.device_id,),
+        ).fetchone()
+        return bool(
+            row and row[0] == kiosk.venue_id and row[1]
+            and row[2] == kiosk.generation
+        )
+
+    rotated = rotate_kiosk_credential(
+        db, manager_id="manager-a", venue_id="venue-a",
+        device_id=enrolled.device_id, can_manage_kiosk=allow, now=NOW,
+    )
+    assert rotated.generation == previously_authenticated.generation + 1
+    with pytest.raises(PermissionError, match="active kiosk device"):
+        record_kiosk_event(
+            db, kiosk=previously_authenticated, staff_id="fictional-staff-a",
+            event_type="clock_in", idempotency_key="stale-after-rotation",
+            server_now=NOW, staff_active=ACTIVE,
+            principal_revalidator=current_registry_check,
+        )
+    assert db.execute(
+        "SELECT count(*) FROM kiosk_attendance_events"
+    ).fetchone()[0] == 0
