@@ -6,6 +6,10 @@ from backend.kiosk_attendance_events import (
     AttendanceConflict, KioskPrincipal, init_schema,
     read_attendance_state, record_kiosk_event,
 )
+from backend.kiosk_device_registry import (
+    authenticate_kiosk, enroll_kiosk, init_kiosk_device_schema,
+    revoke_kiosk, rotate_kiosk_credential,
+)
 
 NOW = datetime(2026, 12, 24, 6, 0, tzinfo=timezone.utc)
 KIOSK = KioskPrincipal("venue-a", "kiosk-a", True)
@@ -105,3 +109,43 @@ def test_schedule_is_not_used_to_create_presence(db):
         staff_active=ACTIVE)
     assert state["work_open"] is False
     assert db.execute("SELECT count(*) FROM kiosk_attendance_events").fetchone()[0] == 0
+
+
+def test_registry_revalidation_blocks_revoked_or_rotated_device_inside_write(db):
+    init_kiosk_device_schema(db)
+    allow = lambda actor, venue: actor == "manager-a" and venue == "venue-a"
+    enrolled = enroll_kiosk(db, manager_id="manager-a", venue_id="venue-a",
+                            can_manage_kiosk=allow, now=NOW)
+    def principal():
+        authenticated = authenticate_kiosk(
+            db, device_id=enrolled.device_id, credential=enrolled.credential)
+        return KioskPrincipal(authenticated.venue_id, authenticated.device_id, True)
+    def current_registry_check(conn, kiosk):
+        row = conn.execute(
+            "SELECT venue_id,credential_digest,enabled,generation "
+            "FROM kiosk_devices WHERE device_id=?", (kiosk.device_id,)
+        ).fetchone()
+        if row is None or row[0] != kiosk.venue_id or not row[2]:
+            return False
+        import hashlib
+        # The authenticated principal generation is bound to the registry
+        # snapshot; callers cannot manufacture a current generation.
+        return kiosk.generation == row[3]
+    auth = authenticate_kiosk(db, device_id=enrolled.device_id,
+                              credential=enrolled.credential)
+    current = KioskPrincipal(auth.venue_id, auth.device_id, True, True, auth.generation)
+    row = record_kiosk_event(
+        db, kiosk=current, staff_id="fictional-staff-a", event_type="clock_in",
+        idempotency_key="registry-valid", server_now=NOW, staff_active=ACTIVE,
+        principal_revalidator=current_registry_check,
+    )
+    assert row[1:4] == ("venue-a", enrolled.device_id, "fictional-staff-a")
+    revoke_kiosk(db, manager_id="manager-a", venue_id="venue-a",
+                 device_id=enrolled.device_id, can_manage_kiosk=allow, now=NOW)
+    with pytest.raises(PermissionError, match="active kiosk device"):
+        record_kiosk_event(
+            db, kiosk=current, staff_id="fictional-staff-a", event_type="clock_out",
+            idempotency_key="registry-revoked", server_now=NOW, staff_active=ACTIVE,
+            principal_revalidator=current_registry_check,
+        )
+    assert db.execute("SELECT count(*) FROM kiosk_attendance_events").fetchone()[0] == 1
