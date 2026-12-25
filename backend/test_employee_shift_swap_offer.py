@@ -6,7 +6,7 @@ from employee_shift_swap_offer import create_offer, respond_to_offer, review_off
 class EmployeeShiftSwapOfferTests(unittest.TestCase):
     def setUp(self):
         self.now = datetime(2026, 12, 21, 12, tzinfo=timezone.utc)
-        self.owner = SimpleNamespace(authenticated=True, venue_id='fictional-a', staff_id='worker-1')
+        self.owner = SimpleNamespace(authenticated=True, venue_id='fictional-a', staff_id='worker-1', actor_id='employee-1')
         self.recipient = SimpleNamespace(authenticated=True, venue_id='fictional-a', staff_id='worker-2')
         self.publication = {'venue_id':'fictional-a','status':'published','revision':7}
         self.shift = {'id':'shift-1','venue_id':'fictional-a','staff_id':'worker-1'}
