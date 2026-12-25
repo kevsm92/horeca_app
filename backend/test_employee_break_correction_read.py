@@ -2,8 +2,8 @@ import unittest
 from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
 
-from break_correction_requests import submit_request, decide_request, withdraw_request
-from employee_break_correction_read import employee_break_correction_requests
+from backend.break_correction_requests import submit_request, decide_request, withdraw_request
+from backend.employee_break_correction_read import employee_break_correction_requests
 
 
 class EmployeeBreakCorrectionReadTests(unittest.TestCase):
