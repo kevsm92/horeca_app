@@ -40,6 +40,55 @@ class EmployeeShiftSwapOfferTests(unittest.TestCase):
         with self.assertRaises(ValueError): self.create(created_at=datetime(2026,12,21,12))
         offer=self.create()
         with self.assertRaises(ValueError): respond_to_offer(offer=offer,principal=self.recipient,decision='accept',expected_roster_revision=7,responded_at=datetime(2026,12,21,12))
+
+    def test_offering_employee_can_withdraw_before_recipient_response(self):
+        from employee_shift_swap_offer import withdraw_offer
+        offer = self.create()
+        withdrawn = withdraw_offer(offer=offer, principal=self.owner,
+                                   withdrawn_at=self.now)
+        self.assertEqual(withdrawn["status"], "withdrawn")
+        self.assertEqual(withdrawn["withdrawn_by_actor_id"], "employee-1")
+        self.assertFalse(withdrawn["roster_mutated"])
+        self.assertFalse(withdrawn["notifications_sent"])
+        self.assertEqual(offer["status"], "pending_recipient")
+
+    def test_offering_employee_can_withdraw_after_acceptance_before_manager_decision(self):
+        from employee_shift_swap_offer import withdraw_offer
+        accepted = respond_to_offer(offer=self.create(), principal=self.recipient,
+            decision="accept", expected_roster_revision=7, responded_at=self.now)
+        withdrawn = withdraw_offer(offer=accepted, principal=self.owner,
+                                   withdrawn_at=self.now)
+        self.assertEqual(withdrawn["status"], "withdrawn")
+        self.assertFalse(withdrawn["manager_review_required"])
+
+    def test_only_sender_same_venue_and_authenticated_actor_can_withdraw(self):
+        from employee_shift_swap_offer import withdraw_offer
+        offer = self.create()
+        for principal in (self.recipient,
+            SimpleNamespace(authenticated=True, venue_id="fictional-b",
+                            staff_id="worker-1", actor_id="employee-1"),
+            SimpleNamespace(authenticated=False, venue_id="fictional-a",
+                            staff_id="worker-1", actor_id="employee-1"),
+            SimpleNamespace(authenticated=True, venue_id="fictional-a",
+                            staff_id="worker-1")):
+            with self.assertRaises(PermissionError):
+                withdraw_offer(offer=offer, principal=principal,
+                               withdrawn_at=self.now)
+
+    def test_terminal_offer_and_backdated_or_naive_withdrawal_rejected(self):
+        from employee_shift_swap_offer import withdraw_offer
+        declined = respond_to_offer(offer=self.create(), principal=self.recipient,
+            decision="decline", expected_roster_revision=7, responded_at=self.now)
+        with self.assertRaises(ValueError):
+            withdraw_offer(offer=declined, principal=self.owner,
+                           withdrawn_at=self.now)
+        with self.assertRaises(ValueError):
+            withdraw_offer(offer=self.create(), principal=self.owner,
+                           withdrawn_at=datetime(2026, 12, 21, 11))
+        with self.assertRaises(ValueError):
+            withdraw_offer(offer=self.create(), principal=self.owner,
+                           withdrawn_at=datetime(2026, 12, 21, 11, tzinfo=timezone.utc))
+
 if __name__=='__main__': unittest.main()
 
 
