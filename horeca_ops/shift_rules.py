@@ -53,3 +53,28 @@ def find_staff_shift_conflict(
         if candidate_start < end and start < candidate_end:
             return shift
     return None
+
+
+def find_staff_shift_conflicts(
+    candidate: ShiftWindow, existing: Iterable[ShiftWindow]
+) -> tuple[ShiftWindow, ...]:
+    """Return every overlapping shift for this venue-scoped staff identity.
+
+    Results are ordered by UTC start then UTC end, independent of input order.
+    Half-open intervals allow adjacent shifts. Foreign staff/venue rows are
+    ignored; all supplied rows are still validated before being considered.
+    """
+    validate_shift_window(candidate)
+    candidate_start = _utc(candidate.starts_at, "starts_at")
+    candidate_end = _utc(candidate.ends_at, "ends_at")
+    conflicts = []
+    for shift in existing:
+        validate_shift_window(shift)
+        if shift.venue_id != candidate.venue_id or shift.staff_id != candidate.staff_id:
+            continue
+        start = _utc(shift.starts_at, "starts_at")
+        end = _utc(shift.ends_at, "ends_at")
+        if candidate_start < end and start < candidate_end:
+            conflicts.append((start, end, shift))
+    conflicts.sort(key=lambda item: (item[0], item[1]))
+    return tuple(item[2] for item in conflicts)
