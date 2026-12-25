@@ -35,7 +35,7 @@ class EmployeeBreakCorrectionReadTests(unittest.TestCase):
         decided = decide_request(self.older, approver_id="manager-a",
                                   decided_at=self.now, approve=False, note="Not corroborated")
         result = employee_break_correction_requests(
-            principal=self.employee, requests=[self.older, self.own, self.foreign_employee, self.foreign_venue])
+            principal=self.employee, requests=[decided, self.own, self.foreign_employee, self.foreign_venue])
         self.assertEqual(result["data_scope"], "own_break_correction_requests_only")
         self.assertEqual(result["semantics"], "proposal_does_not_change_attendance_event")
         self.assertEqual([r["request_id"] for r in result["requests"]], ["own-1", "own-older"])
