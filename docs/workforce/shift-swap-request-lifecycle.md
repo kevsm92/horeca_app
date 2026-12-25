@@ -66,4 +66,4 @@ No mobile clock-in/out, no schedule mutation by employee, no automated sanctions
 
 ## Verification limitation for this increment
 
-The GitHub connector exposed branch names and issue/PR metadata but did not expose a usable current `develop` commit SHA or checked-out source tree in this run. Therefore this document is a standalone architecture increment only. No application source was changed, no test execution is claimed, and the feature is not implemented. Re-fetch the current `develop` tree and inspect existing roster/shift revision and audit code before implementation.
+The GitHub connector did not provide a checked-out source tree or usable file-level view of the existing roster/shift implementation. The PR creation response identified its `develop` base as `dce69422ad93946f2a4497c24a53329df5e40726`; this pins the proposal to that base but does not verify application internals. This document is a standalone architecture increment only. No application source was changed, no test execution is claimed, and the feature is not implemented. Inspect the current `develop` tree and existing roster/shift revision and audit code before implementation.
