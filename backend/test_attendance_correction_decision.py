@@ -1,7 +1,7 @@
 import unittest
 from datetime import datetime, timezone, timedelta
 from types import SimpleNamespace
-from backend.attendance_correction_decision import decide_attendance_correction
+from attendance_correction_decision import decide_attendance_correction
 
 NOW = datetime(2026, 12, 26, 22, tzinfo=timezone.utc)
 MANAGER = SimpleNamespace(authenticated=True, role="manager", venue_id="v1", actor_id="m1", staff_id="manager-staff")
