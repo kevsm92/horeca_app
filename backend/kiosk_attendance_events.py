@@ -72,7 +72,7 @@ def record_kiosk_event(db, *, kiosk, staff_id, event_type, idempotency_key,
         raise ValueError("idempotency_key required")
     occurred_at = _utc(server_now, "server_now")
     observed = None if device_observed_at is None else _utc(device_observed_at, "device_observed_at")
-    if not callable(staff_active) or not staff_active(kiosk.venue_id, staff_id):
+    if not callable(staff_active):
         raise PermissionError("active staff membership required at kiosk venue")
 
     payload = json.dumps(
@@ -94,6 +94,10 @@ def record_kiosk_event(db, *, kiosk, staff_id, event_type, idempotency_key,
         if principal_revalidator is not None:
             if not callable(principal_revalidator) or not principal_revalidator(db, kiosk):
                 raise PermissionError("active kiosk device required")
+        # Membership must be revalidated under the same write transaction as
+        # replay lookup and append. A preflight-only check can race offboarding.
+        if not staff_active(kiosk.venue_id, staff_id):
+            raise PermissionError("active staff membership required at kiosk venue")
         prior = db.execute("""SELECT event_id,canonical_payload FROM kiosk_attendance_events
             WHERE venue_id=? AND device_id=? AND idempotency_key=?""",
             (kiosk.venue_id, kiosk.device_id, idempotency_key)).fetchone()

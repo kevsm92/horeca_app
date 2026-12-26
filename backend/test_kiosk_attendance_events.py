@@ -189,3 +189,27 @@ def test_registry_rotation_blocks_previously_authenticated_principal(db):
     assert db.execute(
         "SELECT count(*) FROM kiosk_attendance_events"
     ).fetchone()[0] == 0
+
+
+def test_staff_membership_is_checked_inside_write_transaction(db):
+    calls = []
+    def active_membership(venue, staff):
+        calls.append((venue, staff, db.in_transaction))
+        return venue == "venue-a" and staff == "fictional-staff-a"
+    record_kiosk_event(
+        db, kiosk=KIOSK, staff_id="fictional-staff-a",
+        event_type="clock_in", idempotency_key="membership-atomic",
+        server_now=NOW, staff_active=active_membership,
+    )
+    assert calls == [("venue-a", "fictional-staff-a", True)]
+
+
+def test_inactive_membership_denies_even_an_exact_replay(db):
+    record(db, "clock_in", "membership-replay")
+    with pytest.raises(PermissionError, match="active staff membership"):
+        record_kiosk_event(
+            db, kiosk=KIOSK, staff_id="fictional-staff-a",
+            event_type="clock_in", idempotency_key="membership-replay",
+            server_now=NOW, staff_active=lambda venue, staff: False,
+        )
+    assert db.execute("SELECT count(*) FROM kiosk_attendance_events").fetchone()[0] == 1
