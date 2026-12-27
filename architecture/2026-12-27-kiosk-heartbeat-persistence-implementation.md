@@ -24,13 +24,13 @@ python -m unittest -v backend.test_kiosk_heartbeat_store
 ## Verification status
 
 - Source and test files were fetched back from the remote develop branch after writing.
-- GitHub Actions Python Tests run 992 (push for test commit 43993b0bc84c45d54d5ba15e106763e52b060dca) was observed as queued at verification time. No pass/fail result is yet available; this run does not claim tests passed.
-- The prior repository-wide pytest collection/import-root failure remains a known risk until the queued CI result is available.
+- GitHub Actions Python Tests run 992 (push for test commit 43993b0bc84c45d54d5ba15e106763e52b060dca) completed with failure. The repository-wide pytest invocation stopped during collection with 144 import errors; representative errors are ModuleNotFoundError for backend modules imported by bare sibling names (for example attendance_correction_decision and break_correction_requests). This is the existing collection/import-root blocker, not evidence that the new focused tests themselves failed or passed.
+- The new focused test module was not independently executed in this environment. No passing test result is claimed.
 - The new store is domain/storage-only. Its caller must authenticate through the existing registry; no public endpoint or deployment is authorized.
 
 ## Next dependencies
 
-1. Obtain the exact-head CI result and fix any test collection or focused failures before integration.
+1. Repair the repository-wide pytest import-root/collection configuration or provide a separately verified focused test invocation, then run this module.
 2. Add the separate manager-only freshness projection (online, stale, never_seen, revoked, unknown) with explicit capability and venue checks.
 3. Add bounded receipt pruning without touching immutable kiosk lifecycle audit.
 4. Only after session, CSRF, venue authorization and service-boundary review, consider an authenticated internal route.
