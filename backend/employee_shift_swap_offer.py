@@ -115,3 +115,48 @@ def withdraw_offer(*, offer, principal, withdrawn_at):
             "withdrawn_at_utc": withdrawn_at.isoformat(),
             "manager_review_required": False, "roster_mutated": False,
             "notifications_sent": False}
+
+
+def retract_recipient_acceptance(*, offer, principal, expected_roster_revision, retracted_at):
+    """Let the named recipient retract acceptance before manager review.
+
+    Pure domain transition only: persistence must append the returned event
+    atomically with manager review. It never mutates shifts or sends notices.
+    """
+    if not getattr(principal, "authenticated", False):
+        raise PermissionError("authentication required")
+    if not isinstance(offer, dict) or getattr(principal, "venue_id", None) != offer.get("venue_id"):
+        raise PermissionError("cross-venue offer")
+    if getattr(principal, "staff_id", None) != offer.get("recipient_staff_id"):
+        raise PermissionError("only the named recipient may retract acceptance")
+    if offer.get("status") != "pending_manager" or offer.get("recipient_decision") != "accept":
+        raise ValueError("accepted offer is not awaiting manager review")
+    revision = offer.get("roster_revision")
+    if type(expected_roster_revision) is not int or expected_roster_revision != revision:
+        raise ValueError("stale roster revision")
+    if not isinstance(retracted_at, datetime) or retracted_at.tzinfo is None or retracted_at.utcoffset() is None:
+        raise ValueError("timezone-aware retraction timestamp required")
+    accepted_raw = offer.get("responded_at_utc")
+    if not isinstance(accepted_raw, str):
+        raise ValueError("recipient acceptance provenance required")
+    try:
+        accepted_at = datetime.fromisoformat(accepted_raw.replace("Z", "+00:00"))
+    except ValueError:
+        raise ValueError("invalid recipient acceptance timestamp") from None
+    if accepted_at.tzinfo is None or accepted_at.utcoffset() is None or retracted_at < accepted_at:
+        raise ValueError("retraction cannot precede acceptance")
+    actor_id = getattr(principal, "actor_id", None)
+    if not isinstance(actor_id, str) or not actor_id.strip():
+        raise PermissionError("authenticated actor identity required")
+    return {
+        **offer,
+        "status": "recipient_retracted",
+        "recipient_retraction": {
+            "actor_id": actor_id,
+            "retracted_at_utc": retracted_at.isoformat(),
+            "captured_roster_revision": revision,
+        },
+        "manager_review_required": False,
+        "roster_mutated": False,
+        "notifications_sent": False,
+    }
