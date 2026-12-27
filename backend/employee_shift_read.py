@@ -50,6 +50,9 @@ def employee_shift_read(*, principal, shifts, start_at, end_at, generated_at,
             continue
         station = shift.get("station")
         status = shift.get("status")
+        # Self-service exposes published roster entries only.
+        if status != "published":
+            continue
         if not isinstance(station, str) or not station.strip():
             raise ValueError("shift station is required")
         if not isinstance(status, str) or not status.strip():
