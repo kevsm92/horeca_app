@@ -42,6 +42,13 @@ class EmployeeShiftReadTests(unittest.TestCase):
         self.assertEqual(result["count"], 1)
         self.assertTrue(result["shifts"][0]["ends_at"].startswith("2026-12-29"))
 
+    def test_excludes_unpublished_shift_revisions(self):
+        draft = {**OWN, "status": "draft"}
+        withdrawn = {**OWN, "id": "shift-withdrawn", "status": "withdrawn"}
+        result = read(shifts=[OWN, draft, withdrawn])
+        self.assertEqual(result["count"], 1)
+        self.assertEqual([item["shift_id"] for item in result["shifts"]], ["shift-1"])
+
     def test_excludes_non_intersecting_shifts(self):
         outside = {**OWN, "start_utc":NOW-timedelta(days=3),
                    "end_utc":NOW-timedelta(days=2)}
