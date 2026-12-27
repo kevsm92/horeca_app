@@ -148,13 +148,27 @@ if __name__=='__main__': unittest.main()
                 expected_roster_revision=7, reviewed_at=self.now)
 
 
-    def test_recipient_can_retract_acceptance_before_manager_review(self):
-        from employee_shift_swap_offer import retract_recipient_acceptance
-        accepted = respond_to_offer(offer=self.create(), principal=self.recipient,
-            decision="accept", expected_roster_revision=7, responded_at=self.now)
-        recipient = SimpleNamespace(authenticated=True, venue_id="fictional-a",
+class RecipientShiftSwapRetractionTests(unittest.TestCase):
+    def setUp(self):
+        self.now = datetime(2026, 12, 27, 12, tzinfo=timezone.utc)
+        self.owner = SimpleNamespace(authenticated=True, venue_id="fictional-a",
+            staff_id="worker-1", actor_id="employee-1")
+        self.recipient = SimpleNamespace(authenticated=True, venue_id="fictional-a",
             staff_id="worker-2", actor_id="employee-2")
-        result = retract_recipient_acceptance(offer=accepted, principal=recipient,
+        self.publication = {"venue_id":"fictional-a","status":"published","revision":7}
+        self.shift = {"id":"shift-1","venue_id":"fictional-a","staff_id":"worker-1"}
+
+    def accepted_offer(self):
+        offer = create_offer(principal=self.owner, publication=self.publication,
+            shift=self.shift, recipient_staff_id="worker-2", expected_revision=7,
+            offer_id="offer-1", created_at=self.now)
+        return respond_to_offer(offer=offer, principal=self.recipient,
+            decision="accept", expected_roster_revision=7, responded_at=self.now)
+
+    def test_recipient_can_retract_acceptance_and_preserve_history(self):
+        from employee_shift_swap_offer import retract_recipient_acceptance
+        accepted = self.accepted_offer()
+        result = retract_recipient_acceptance(offer=accepted, principal=self.recipient,
             expected_roster_revision=7, retracted_at=self.now)
         self.assertEqual(result["status"], "recipient_retracted")
         self.assertEqual(result["recipient_retraction"]["actor_id"], "employee-2")
@@ -164,66 +178,59 @@ if __name__=='__main__': unittest.main()
         self.assertFalse(result["notifications_sent"])
         self.assertEqual(accepted["status"], "pending_manager")
 
-    def test_only_named_recipient_and_same_venue_can_retract(self):
+    def test_only_authenticated_named_same_venue_recipient_can_retract(self):
         from employee_shift_swap_offer import retract_recipient_acceptance
-        accepted = respond_to_offer(offer=self.create(), principal=self.recipient,
-            decision="accept", expected_roster_revision=7, responded_at=self.now)
-        principals = (self.owner,
+        accepted = self.accepted_offer()
+        denied = (self.owner,
             SimpleNamespace(authenticated=True, venue_id="fictional-b",
                 staff_id="worker-2", actor_id="employee-2"),
             SimpleNamespace(authenticated=False, venue_id="fictional-a",
                 staff_id="worker-2", actor_id="employee-2"))
-        for principal in principals:
+        for principal in denied:
             with self.assertRaises(PermissionError):
                 retract_recipient_acceptance(offer=accepted, principal=principal,
                     expected_roster_revision=7, retracted_at=self.now)
 
-    def test_retraction_requires_pending_manager_and_exact_revision(self):
+    def test_only_pending_manager_state_and_exact_integer_revision_allowed(self):
         from employee_shift_swap_offer import retract_recipient_acceptance
-        pending = self.create()
+        pending = create_offer(principal=self.owner, publication=self.publication,
+            shift=self.shift, recipient_staff_id="worker-2", expected_revision=7,
+            offer_id="offer-1", created_at=self.now)
         with self.assertRaises(ValueError):
             retract_recipient_acceptance(offer=pending, principal=self.recipient,
                 expected_roster_revision=7, retracted_at=self.now)
-        accepted = respond_to_offer(offer=pending, principal=self.recipient,
-            decision="accept", expected_roster_revision=7, responded_at=self.now)
-        with self.assertRaises(ValueError):
-            retract_recipient_acceptance(offer=accepted, principal=self.recipient,
-                expected_roster_revision=8, retracted_at=self.now)
-        with self.assertRaises(ValueError):
-            retract_recipient_acceptance(offer=accepted, principal=self.recipient,
-                expected_roster_revision=True, retracted_at=self.now)
+        accepted = self.accepted_offer()
+        for revision in (8, True):
+            with self.assertRaises(ValueError):
+                retract_recipient_acceptance(offer=accepted, principal=self.recipient,
+                    expected_roster_revision=revision, retracted_at=self.now)
 
-    def test_retraction_requires_valid_acceptance_provenance_and_non_backdated_time(self):
+    def test_acceptance_provenance_and_retraction_time_are_validated(self):
         from employee_shift_swap_offer import retract_recipient_acceptance
-        accepted = respond_to_offer(offer=self.create(), principal=self.recipient,
-            decision="accept", expected_roster_revision=7, responded_at=self.now)
-        for malformed in ({**accepted, "responded_at_utc": None},
-                          {**accepted, "responded_at_utc": "not-a-date"},
-                          {**accepted, "responded_at_utc": "2026-12-21T12:00:00"}):
+        accepted = self.accepted_offer()
+        for value in (None, "not-a-date", "2026-12-27T12:00:00"):
+            malformed = {**accepted, "responded_at_utc": value}
             with self.assertRaises(ValueError):
                 retract_recipient_acceptance(offer=malformed, principal=self.recipient,
                     expected_roster_revision=7, retracted_at=self.now)
         with self.assertRaises(ValueError):
             retract_recipient_acceptance(offer=accepted, principal=self.recipient,
                 expected_roster_revision=7,
-                retracted_at=datetime(2026, 12, 21, 11, tzinfo=timezone.utc))
+                retracted_at=datetime(2026, 12, 27, 11, tzinfo=timezone.utc))
         with self.assertRaises(ValueError):
             retract_recipient_acceptance(offer=accepted, principal=self.recipient,
-                expected_roster_revision=7, retracted_at=datetime(2026, 12, 21, 12))
+                expected_roster_revision=7, retracted_at=datetime(2026, 12, 27, 12))
 
-    def test_retraction_requires_actor_and_is_not_repeatable(self):
+    def test_actor_provenance_and_terminal_repeat_are_rejected(self):
         from employee_shift_swap_offer import retract_recipient_acceptance
-        accepted = respond_to_offer(offer=self.create(), principal=self.recipient,
-            decision="accept", expected_roster_revision=7, responded_at=self.now)
+        accepted = self.accepted_offer()
         missing_actor = SimpleNamespace(authenticated=True, venue_id="fictional-a",
             staff_id="worker-2")
         with self.assertRaises(PermissionError):
             retract_recipient_acceptance(offer=accepted, principal=missing_actor,
                 expected_roster_revision=7, retracted_at=self.now)
-        recipient = SimpleNamespace(authenticated=True, venue_id="fictional-a",
-            staff_id="worker-2", actor_id="employee-2")
-        result = retract_recipient_acceptance(offer=accepted, principal=recipient,
+        result = retract_recipient_acceptance(offer=accepted, principal=self.recipient,
             expected_roster_revision=7, retracted_at=self.now)
         with self.assertRaises(ValueError):
-            retract_recipient_acceptance(offer=result, principal=recipient,
+            retract_recipient_acceptance(offer=result, principal=self.recipient,
                 expected_roster_revision=7, retracted_at=self.now)
