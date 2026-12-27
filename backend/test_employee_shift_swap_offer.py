@@ -261,5 +261,24 @@ class RecipientShiftSwapRetractionTests(unittest.TestCase):
                 expected_roster_revision=7, retracted_at=self.now)
 
 
+    def test_manager_cannot_review_after_recipient_retracts_acceptance(self):
+        from employee_shift_swap_offer import retract_recipient_acceptance
+        accepted = self.accepted_offer()
+        retracted = retract_recipient_acceptance(offer=accepted, principal=self.recipient,
+            expected_roster_revision=7, retracted_at=self.now)
+        manager = SimpleNamespace(authenticated=True, venue_id="fictional-a",
+            staff_id="manager-1", actor_id="manager-1", role="manager",
+            capabilities=frozenset({"staff.shift_swap.review"}))
+        with self.assertRaises(ValueError):
+            review_offer(offer=retracted, principal=manager, decision="approve",
+                expected_roster_revision=7, reviewed_at=self.now)
+        with self.assertRaises(ValueError):
+            review_offer(offer=retracted, principal=manager, decision="reject",
+                expected_roster_revision=7, reviewed_at=self.now)
+        self.assertEqual(retracted["status"], "recipient_retracted")
+        self.assertFalse(retracted["roster_mutated"])
+        self.assertFalse(retracted["notifications_sent"])
+
+
 if __name__ == "__main__":
     unittest.main()
