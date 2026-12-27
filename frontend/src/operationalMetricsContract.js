@@ -49,6 +49,10 @@ export function parseOperationalMetrics(payload,{expectedVenueId,range}={}){
        !(metric.as_of===null||instant(metric.as_of)))fail();
     if(metric.status==='available'){
       if(!Number.isSafeInteger(metric.value)||metric.value<0||typeof metric.source!=='string')fail();
+    }else if(metric.status==='unavailable'){
+      // The Python domain's unavailable() projection always has no source timestamp.
+      // A timestamp here would falsely imply that an unavailable value was observed.
+      if(metric.value!==null||metric.as_of!==null)fail();
     }else if(metric.status==='stale'){
       // Python may downgrade an old but otherwise valid observation to stale.
       // Keep its value and original source timestamp; never relabel it current.
