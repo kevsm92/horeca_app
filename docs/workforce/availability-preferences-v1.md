@@ -15,7 +15,7 @@ Let a worker state when they are generally available or unavailable, and optiona
 - `id`: stable opaque identifier.
 - `venue_id`: server-owned tenant key; never accepted as an authorization selector from an untrusted client.
 - `employee_id`: venue-scoped worker identity.
-- `weekday`: ISO weekday integer 1–7 for a recurring local-week rule.
+- `weekday`: integer 0–6 using Python's `date.weekday()` convention (Monday=0 … Sunday=6). This is the persisted/API contract for v1; do not mix it with ISO weekday numbering (Monday=1 … Sunday=7).
 - `start_local_time`, `end_local_time`: local wall-clock times; start must differ from end.
 - `timezone`: IANA timezone of the venue (for example `Europe/Brussels`), resolved from trusted venue configuration.
 - `preference`: `available` or `unavailable`.
@@ -33,6 +33,8 @@ Let a worker state when they are generally available or unavailable, and optiona
 - `created_at`, `updated_at`, `revision`: server-generated provenance and optimistic concurrency.
 
 ## Invariants
+
+0. Weekday numbering is consistently zero-based (Monday=0 through Sunday=6) across domain validation, SQLite persistence, and occurrence resolution. Any future external ISO-8601 representation must convert explicitly at the boundary and must not be stored or passed through unchanged.
 
 1. Derive venue and actor identity from the authenticated server session. Employees may read and amend only their own preferences; authorized roster managers may read the venue's planning inputs. Cross-venue identifiers must not reveal record existence.
 2. Every mutation requires the caller's expected revision. A stale revision returns a conflict and leaves the stored record unchanged; no last-write-wins overwrite.
