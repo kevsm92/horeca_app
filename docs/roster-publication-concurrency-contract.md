@@ -53,3 +53,18 @@ Do not expose these routes until session security, CSRF/browser-origin protectio
 ## Boundaries and next dependency
 
 Use synthetic staff only. No mobile punches (kiosk-only attendance boundary), payroll data, employee scoring, automatic discipline, external notifications or public deployment. Next implementation dependency: inspect the actual Python source tree and existing storage/test conventions, then implement this aggregate transactionally in the established Python domain layer before adding an authenticated route.
+
+## Idempotent publication command (increment 2026-12-28)
+
+Optimistic revision checks prevent lost updates, but a client retry after a network timeout also needs a stable command identity. The publish command therefore carries an idempotency key generated once by the client and retained across retries. Scope its uniqueness to the authenticated actor, server-resolved venue, operation name and roster week.
+
+The server canonicalizes the validated request payload and stores (scope, key, payload digest, terminal response) in the same transaction as the roster mutation, revision increment, immutable published snapshot and audit event. Enforce a unique constraint on (venue_id, actor_id, operation, week_start, idempotency_key).
+
+- Same key + same canonical payload: return the original status/body and resulting revision; do not write another snapshot, increment the revision, or append another audit event.
+- Same key + different canonical payload: return 409 idempotency_key_reused; do not mutate any roster state.
+- First request with stale expected_revision: return 409 revision_conflict and do not reserve the key as a successful publication. A corrected command must use the newly reviewed revision and a new key.
+- Validation or storage failure: roll back the roster mutation and idempotency record together. Never persist a success response without the corresponding committed roster state.
+
+The canonical payload must include the expected revision and normalized shift changes, but exclude transport-only fields. Store only the minimum response needed for deterministic replay; apply a documented retention window and ensure keys cannot be replayed across venues or actors. Do not expose idempotency records to staff users or unrelated venue managers.
+
+Additional focused tests: (1) concurrent duplicate requests with the same key produce one revision and one audit event; (2) a replay after simulated response loss returns the same publication result; (3) same key with changed shifts is rejected; (4) identical key in a different venue is an independent scope; (5) transaction rollback leaves neither a roster change nor a successful idempotency record. These tests are required before implementation is considered complete.
