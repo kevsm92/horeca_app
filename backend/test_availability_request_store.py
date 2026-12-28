@@ -37,10 +37,10 @@ class AvailabilityStoreTests(unittest.TestCase):
         with self.assertRaises(sqlite3.IntegrityError):
             submit_request(self.db,request=self.request | {"staff_id":"missing"},event=self.event | {"staff_id":"missing"})
         self.assertEqual(self.db.execute("select count(*) from staff_availability_request").fetchone()[0],0)
-    def transition(self, action="accepted", **changes):
+    def transition(self, action="accepted", expected_revision=1, **changes):
         event = dict(event_id="e2",request_id="r1",venue_id="v1",staff_id="s1",actor_id="manager1",action=action,occurred_at="2026-12-23T03:00:00+00:00")
         event.update(changes)
-        return transition_request(self.db,event=event,expected_revision=1)
+        return transition_request(self.db,event=event,expected_revision=expected_revision)
     def test_manager_decision_updates_revision_and_appends_audit_atomically(self):
         self.submitted()
         self.assertTrue(self.transition("accepted"))
