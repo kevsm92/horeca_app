@@ -20,6 +20,9 @@ const instant=v=>{
   const match=INSTANT_PATTERN.exec(v);
   if(!match)return false;
   const [,year,month,day,hour,minute,second,zone,,offsetHour,offsetMinute]=match;
+  // Python datetime (the WSGI source type) has no year zero; reject it rather
+  // than accepting a timestamp the authoritative backend cannot emit.
+  if(Number(year)===0)return false;
   const datePart=year+'-'+month+'-'+day;
   const calendarDate=new Date(datePart+'T00:00:00.000Z');
   if(!Number.isFinite(calendarDate.getTime())||calendarDate.toISOString().slice(0,10)!==datePart)return false;
