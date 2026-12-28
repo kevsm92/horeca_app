@@ -64,7 +64,7 @@ class AvailabilityStoreTests(unittest.TestCase):
         self.assertEqual(self.db.execute("select status from staff_availability_request").fetchone()[0],"declined")
     def test_stale_revision_and_second_transition_fail_without_audit(self):
         self.submitted()
-        with self.assertRaises(RuntimeError): self.transition(expected_revision=0)
+        with self.assertRaises(ValueError): self.transition(expected_revision=0)
         self.assertTrue(self.transition())
         with self.assertRaises(RuntimeError): self.transition(event_id="e3",expected_revision=1)
         self.assertEqual(self.db.execute("select count(*) from staff_availability_audit").fetchone()[0],2)
