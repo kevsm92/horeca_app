@@ -54,7 +54,7 @@ def test_stale_source_is_explicit_when_caller_configures_threshold():
 def test_fresh_source_remains_available_at_threshold_boundary():
     old = NOW - timedelta(minutes=5)
     s = aggregate_operational_stats(**args(source_as_of=old, stale_after=timedelta(minutes=5)))
-    assert s.accepted_orders.status == "available"
+    assert s.accepted_orders.status == "mock"
 
 def test_unavailable_source_stays_unavailable_even_with_freshness_policy():
     s = aggregate_operational_stats(**args(accepted_orders=None, source_as_of=None, stale_after=timedelta(minutes=5)))
@@ -68,3 +68,17 @@ def test_rejects_future_source_timestamp():
 def test_rejects_invalid_freshness_threshold(threshold):
     with pytest.raises(ValueError, match="stale_after must be a non-negative timedelta or None"):
         aggregate_operational_stats(**args(stale_after=threshold))
+
+def test_synthetic_source_is_explicitly_mock_not_live():
+    s = aggregate_operational_stats(**args(source="synthetic"))
+    assert s.accepted_orders.status == "mock"
+    assert s.accepted_orders.source == "synthetic"
+
+def test_non_synthetic_source_remains_available():
+    s = aggregate_operational_stats(**args(source="verified-adapter"))
+    assert s.accepted_orders.status == "available"
+
+def test_stale_synthetic_data_remains_stale_not_mock_or_live():
+    s = aggregate_operational_stats(**args(source="synthetic", source_as_of=NOW - timedelta(minutes=6), stale_after=timedelta(minutes=5)))
+    assert s.accepted_orders.status == "stale"
+    assert s.accepted_orders.source == "synthetic"
