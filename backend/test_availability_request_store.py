@@ -88,5 +88,35 @@ class AvailabilityStoreTests(unittest.TestCase):
         self.assertEqual(self.db.execute("select status,revision from staff_availability_request").fetchone(),("pending",1))
         self.assertEqual(self.db.execute("select count(*) from staff_availability_audit").fetchone()[0],1)
 
+
+    def test_invalid_kind_timezone_and_interval_are_rejected_before_write(self):
+        invalid_requests = (
+            self.request | {"kind": "maybe"},
+            self.request | {"timezone": "Mars/Olympus"},
+            self.request | {"starts_at": "2027-01-04T08:00:00"},
+            self.request | {"ends_at": "2027-01-04T07:00:00+00:00"},
+            self.request | {"starts_at": "not-a-date"},
+        )
+        for request in invalid_requests:
+            with self.subTest(request=request):
+                with self.assertRaises(ValueError):
+                    submit_request(self.db, request=request, event=self.event)
+                self.assertEqual(
+                    self.db.execute("select count(*) from staff_availability_request").fetchone()[0],
+                    0,
+                )
+                self.assertEqual(
+                    self.db.execute("select count(*) from staff_availability_audit").fetchone()[0],
+                    0,
+                )
+
+    def test_valid_available_request_kind_is_preserved(self):
+        request = self.request | {"kind": "available"}
+        self.assertTrue(submit_request(self.db, request=request, event=self.event))
+        self.assertEqual(
+            self.db.execute("select kind from staff_availability_request").fetchone()[0],
+            "available",
+        )
+
 if __name__ == "__main__":
     unittest.main()
