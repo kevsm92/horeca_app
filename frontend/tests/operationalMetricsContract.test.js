@@ -13,7 +13,7 @@ test('rejects an unavailable KPI carrying a source timestamp',()=>{const p=valid
 test('rejects numeric values for unavailable and missing values for available metrics',()=>{const p=valid();p.kpis.actual_clocked_in_staff={value:0,status:'unavailable',source:null,as_of:null};assert.throws(()=>parse(p),OperationalMetricsContractError);const q=valid();q.kpis.scheduled_staff.value=null;assert.throws(()=>parse(q),OperationalMetricsContractError);});
 test('rejects invalid timezone, timestamps and non-integer cents',()=>{for(const patch of [{timezone:'Europe/Imaginary'},{generated_at:'today'}])assert.throws(()=>parse({...valid(),...patch}),OperationalMetricsContractError);const p=valid();p.kpis.captured_sales_cents.value=12.5;assert.throws(()=>parse(p),OperationalMetricsContractError);});
 test('rejects impossible calendar dates and out-of-range clock or offset fields',()=>{
-  for(const timestamp of ['2026-02-30T12:00:00Z','2026-13-01T12:00:00Z','2026-12-01T24:00:00Z','2026-12-01T12:60:00Z','2026-12-01T12:00:60Z','2026-12-01T12:00:00+24:00','2026-12-01T12:00:00+01:60']){
+  for(const timestamp of ['0000-01-01T00:00:00Z','2026-02-30T12:00:00Z','2026-13-01T12:00:00Z','2026-12-01T24:00:00Z','2026-12-01T12:60:00Z','2026-12-01T12:00:60Z','2026-12-01T12:00:00+24:00','2026-12-01T12:00:00+01:60']){
     const payload=valid();payload.generated_at=timestamp;
     assert.throws(()=>parse(payload),OperationalMetricsContractError,timestamp);
   }
