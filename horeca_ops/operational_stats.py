@@ -28,7 +28,8 @@ def _require_aware(value: datetime, field: str) -> None:
         raise ValueError(f"{field} must be timezone-aware")
 
 def _metric(value: int, *, source: str, as_of: datetime | None, generated_at: datetime, stale_after: timedelta | None) -> Metric:
-    status = "available"
+    # Synthetic fixtures must never be presented as live/available operational data.
+    status = "mock" if source == "synthetic" else "available"
     if as_of is not None and stale_after is not None and generated_at - as_of > stale_after:
         status = "stale"
     return Metric(value, status, source, as_of)
