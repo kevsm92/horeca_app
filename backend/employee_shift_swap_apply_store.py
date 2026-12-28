@@ -80,7 +80,7 @@ def apply_approved_offer(db, *, principal, offer_id, week_start,
         offer = json.loads(raw_offer)
         if status != "manager_approved_pending_roster_change":
             raise ValueError("offer is not approved and awaiting roster change")
-        if offer.get("manager_decision") != "approve" or offer.get("roster_mutated") is not False:
+        if (offer.get("manager_decision") != "approve"\n                or offer.get("recipient_decision") != "accept"\n                or offer.get("roster_mutated") is not False):
             raise ValueError("approved offer state is inconsistent")
         if type(offer_revision) is not int or offer_revision != expected_roster_revision:
             raise ValueError("offer roster revision is stale")
