@@ -37,6 +37,12 @@ class ManagerShiftSwapReviewHistoryTests(unittest.TestCase):
         self.assertEqual(result["data_scope"], "same_venue_shift_swap_manager_review_history")
         self.assertNotIn("venue_id", result["reviews"][0])
 
+    def test_orders_equivalent_instants_by_time_not_timestamp_text(self):
+        self.insert("review-3", "offer-3", "approve", "2026-12-28T09:00:00+02:00")
+        result = manager_shift_swap_review_history(principal=self.manager, db=self.db)
+        self.assertEqual([x["offer_id"] for x in result["reviews"]],
+                         ["offer-2", "offer-1", "offer-3"])
+
     def test_limit_is_bounded_and_reports_truncation(self):
         result = manager_shift_swap_review_history(principal=self.manager, db=self.db, limit=1)
         self.assertEqual(result["count"], 1)

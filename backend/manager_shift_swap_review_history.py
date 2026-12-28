@@ -30,7 +30,7 @@ def manager_shift_swap_review_history(*, principal, db, limit=50):
     rows = db.execute(
         "SELECT event_id, offer_id, actor_id, decision, reviewed_at, payload "
         "FROM shift_swap_manager_reviews WHERE venue_id=? "
-        "ORDER BY reviewed_at DESC, event_id DESC LIMIT ?",
+        "ORDER BY julianday(reviewed_at) DESC, event_id DESC LIMIT ?",
         (venue, limit + 1),
     ).fetchall()
     items = []
