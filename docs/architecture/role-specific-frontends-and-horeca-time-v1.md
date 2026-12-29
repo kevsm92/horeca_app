@@ -176,3 +176,43 @@ Store an opaque invitation ID, business/venue scope, intended employment-episode
 
 ### Implementation gate
 Do not expose an onboarding endpoint until the Python persistence layer, authenticated principal, CSRF/origin protection for browser mutations, server-derived venue context, role-grant authorization and transactional audit storage are verified with negative tests. Until then this protocol remains design-only and synthetic; no credentials, invitations or real staff identities are created.
+
+
+## Staff availability and shift-swap requests (2026-12-29 increment)
+
+**Scope:** define the employee-initiated availability and shift-swap workflow as a separate request domain. This is a design increment only: no verified Python HTTP application, authenticated staff portal, or executable roster mutation service was available in the inspected repository paths, so no route is enabled and no real employee data is introduced.
+
+### Availability requests
+- Employees may submit, amend, or withdraw future availability windows for their own employment episode and venue. A request records the employee reference, venue, local date/time range, IANA venue timezone, recurrence end (if any), reason category chosen from a minimal non-sensitive set, submission timestamp (server UTC), and expected roster revision.
+- Availability is a scheduling preference/input, not a time-off approval, contractual change, proof of absence, or guarantee that a shift will not be assigned. Keep leave/absence and HR-sensitive records in separately authorized domains.
+- Reject invalid or ambiguous local times; preserve the submitted timezone and resolve DST gaps/overlaps explicitly. Do not silently reinterpret a nonexistent local time or collapse two distinct instants during a clock change.
+- Managers can review requests only within their authorized venue. Decision states are PENDING, ACCEPTED, DECLINED, WITHDRAWN, SUPERSEDED. A decision stores reviewer, server timestamp, reason code and the roster revision considered. A decision never rewrites an already published shift.
+- A later roster publication must revalidate current accepted availability and record any explicit manager override with reason; do not silently discard a conflict.
+
+### Shift-swap requests
+- A swap request references two existing published shift IDs in the same venue and their current revisions. The initiating employee must be assigned to one shift; the proposed colleague must be eligible for the other. Both employees must explicitly accept the exact proposed pair before a manager can approve it.
+- Lifecycle: PROPOSED -> COUNTERPART_ACCEPTED -> MANAGER_APPROVED -> APPLIED; terminal alternatives DECLINED, WITHDRAWN, EXPIRED, CONFLICTED. Counteroffers create a new request/revision rather than mutating the original proposal.
+- Apply both assignment changes atomically in one transaction using compare-and-swap on both shift revisions. Recheck active employment episodes, venue membership, role/station qualifications, overlap, capacity/coverage policy, configured rest rules and current published status immediately before commit. If either shift changed, was cancelled, or became ineligible, fail with CONFLICTED and leave both shifts untouched.
+- Never let employee approval alone publish a roster change. Only a manager with the venue-scoped roster-publish capability can approve; approval and application are separately audited. No email, SMS, push or external communication is sent.
+- Do not hardcode a universal Belgian rest/working-time validator. Legal limits and sectoral derogations depend on the applicable joint committee, contract and work-regulation context. Expose configured rule outcomes and unresolved review flags to an authorized manager; block only rules that have been legally configured and validated for that venue.
+
+### Data minimization and authorization
+- Employees can read and mutate only their own availability requests and swap proposals in which they are a participant. They cannot enumerate the venue roster or infer another employee's availability, leave reason, HR data or contact details.
+- Managers receive only the minimum scheduling information needed to decide. Keep absence diagnosis and other health information out of this workflow.
+- Derive venue and actor from the authenticated server principal, never request fields. Require CSRF/origin protection for browser mutations, idempotency keys, bounded request rates, audit writes in the same transaction, and optimistic revisions.
+- Retain declined/withdrawn request provenance only under an approved retention schedule; provide correction/dispute handling without deleting immutable decision history.
+
+### Focused acceptance tests before implementation
+1. Employee A cannot read, amend or withdraw Employee B's availability or swap request.
+2. A cross-venue counterpart or shift ID is rejected without revealing whether that ID exists.
+3. A swap cannot proceed until both assigned employees accept the same request revision.
+4. A manager without roster-publish capability cannot approve or apply a swap.
+5. A changed shift revision, overlapping assignment, inactive employee or failed qualification check leaves both shifts unchanged.
+6. Concurrent approvals yield at most one applied swap; replayed idempotency keys do not duplicate audit events.
+7. DST gap and overlap inputs are rejected or explicitly disambiguated; round-trip storage preserves the intended instant and local representation.
+8. Manager override of accepted availability is explicit, reasoned and auditable; published shifts are never silently rewritten.
+9. API payloads and audit records contain no health diagnosis, personal contact data or unrelated HR fields.
+10. No external notifications, payroll actions, mobile punches or paid integrations occur.
+
+### Belgian working-time research guardrail
+The Belgian FPS Employment currently describes general daily/weekly limits and rest/break rules while explicitly noting sectoral and other derogations; horeca-specific application must therefore be checked against the venue's joint committee, applicable collective agreements, work regulations and individual arrangements before an automated validator is enabled. Reference: https://employment.belgium.be/en/themes/international/posting/working-conditions-be-respected-case-posting-belgium/working-time-and and https://werk.belgie.be/nl/themas/arbeidsreglementering/arbeidsduur-en-rusttijden/rusttijden (reviewed 2026-12-29). These sources are design inputs, not a legal determination for any particular employer.
