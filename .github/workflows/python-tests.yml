@@ -27,4 +27,6 @@ jobs:
         # The repository's tests import sibling modules from backend/ and
         # prototype directories. Importlib mode omits those test directories
         # from sys.path and caused widespread collection-time ModuleNotFoundError.
-        run: python -m pytest --import-mode=prepend -vv --tb=long
+        env:
+          PYTHONPATH: backend
+        run: python -m pytest --import-mode=importlib -vv --tb=long
