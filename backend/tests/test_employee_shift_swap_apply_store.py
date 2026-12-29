@@ -172,8 +172,8 @@ class ApprovedOfferApplyTests(unittest.TestCase):
 
     def test_application_across_brussels_spring_dst_transition_uses_instants(self):
         # Brussels jumps from CET to CEST on 2026-03-29. The local shift
-        # start is 03:30 CEST (01:30 UTC); application at 03:15 CEST
-        # (01:15 UTC) is still before the shift and must remain eligible.
+        # start is 03:30 CEST (01:30 UTC); application at 01:45 CET
+        # (00:45 UTC), before the clock jump, must remain eligible.
         raw = self.db.execute(
             "SELECT payload FROM roster_snapshots WHERE venue_id='v1'"
         ).fetchone()[0]
@@ -187,11 +187,11 @@ class ApprovedOfferApplyTests(unittest.TestCase):
         )
         self.db.execute(
             "UPDATE shift_swap_manager_reviews SET reviewed_at=? WHERE venue_id='v1' AND offer_id='offer-1'",
-            ("2026-03-29T03:00:00+02:00",),
+            ("2026-03-29T01:30:00+01:00",),
         )
         self.db.commit()
         result = self.apply(
-            applied_at=datetime.fromisoformat("2026-03-29T03:15:00+02:00")
+            applied_at=datetime.fromisoformat("2026-03-29T01:45:00+01:00")
         )
         self.assertEqual(result["status"], "roster_changed")
         self.assertEqual(
