@@ -170,5 +170,35 @@ class ApprovedOfferApplyTests(unittest.TestCase):
             self.db.execute("DELETE FROM shift_swap_roster_changes")
 
 
+    def test_application_across_brussels_spring_dst_transition_uses_instants(self):
+        # Brussels jumps from CET to CEST on 2026-03-29. The local shift
+        # start is 03:30 CEST (01:30 UTC); application at 03:15 CEST
+        # (01:15 UTC) is still before the shift and must remain eligible.
+        raw = self.db.execute(
+            "SELECT payload FROM roster_snapshots WHERE venue_id='v1'"
+        ).fetchone()[0]
+        snapshot = json.loads(raw)
+        target = next(item for item in snapshot["shifts"] if item["id"] == "shift-1")
+        target["start_utc"] = "2026-03-29T03:30:00+02:00"
+        target["end_utc"] = "2026-03-29T05:00:00+02:00"
+        self.db.execute(
+            "UPDATE roster_snapshots SET payload=? WHERE venue_id='v1'",
+            (json.dumps(snapshot),),
+        )
+        self.db.execute(
+            "UPDATE shift_swap_manager_reviews SET reviewed_at=? WHERE venue_id='v1' AND offer_id='offer-1'",
+            ("2026-03-29T03:00:00+02:00",),
+        )
+        self.db.commit()
+        result = self.apply(
+            applied_at=datetime.fromisoformat("2026-03-29T03:15:00+02:00")
+        )
+        self.assertEqual(result["status"], "roster_changed")
+        self.assertEqual(
+            self.db.execute("SELECT revision FROM roster_snapshots WHERE venue_id='v1'").fetchone()[0],
+            5,
+        )
+
+
 if __name__ == "__main__":
     unittest.main()
