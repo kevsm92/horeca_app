@@ -124,6 +124,46 @@ class ApprovedOfferApplyTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "not approved"):
             self.apply(event_id="apply-2", expected_roster_revision=5)
 
+    def assert_temporal_rejection_is_atomic(self, applied_at):
+        before_snapshot = self.db.execute(
+            "SELECT revision, payload FROM roster_snapshots"
+        ).fetchone()
+        before_offer = self.db.execute(
+            "SELECT status, roster_revision, payload FROM shift_swap_offers"
+        ).fetchone()
+        with self.assertRaisesRegex(ValueError, "shift has already started"):
+            self.apply(applied_at=applied_at)
+        self.assertEqual(
+            self.db.execute("SELECT revision, payload FROM roster_snapshots").fetchone(),
+            before_snapshot,
+        )
+        self.assertEqual(
+            self.db.execute(
+                "SELECT status, roster_revision, payload FROM shift_swap_offers"
+            ).fetchone(),
+            before_offer,
+        )
+        self.assertEqual(
+            self.db.execute("SELECT COUNT(*) FROM shift_swap_roster_changes").fetchone()[0],
+            0,
+        )
+
+    def test_application_at_shift_start_is_rejected_atomically(self):
+        self.assert_temporal_rejection_is_atomic(
+            datetime(2026, 12, 28, 15, tzinfo=timezone.utc)
+        )
+
+    def test_application_after_shift_start_is_rejected_atomically(self):
+        self.assert_temporal_rejection_is_atomic(
+            datetime(2026, 12, 28, 16, tzinfo=timezone.utc)
+        )
+
+    def test_temporal_guard_compares_instants_across_offsets(self):
+        # 16:00 at UTC+01:00 is exactly 15:00 UTC, the shift start.
+        self.assert_temporal_rejection_is_atomic(
+            datetime.fromisoformat("2026-12-28T16:00:00+01:00")
+        )
+
     def test_append_only_event_ledger(self):
         self.apply()
         with self.assertRaises(sqlite3.DatabaseError):

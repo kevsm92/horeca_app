@@ -127,6 +127,19 @@ def apply_approved_offer(db, *, principal, offer_id, week_start,
         matches = [item for item in shifts if item.get("id") == shift_id]
         if len(matches) != 1 or matches[0].get("staff_id") != offered_by:
             raise ValueError("offered shift no longer belongs to the offering employee")
+        # A delayed approval must never reassign a shift after its start instant.
+        # Compare aware instants directly so differing offsets and DST folds are safe.
+        raw_start = matches[0].get("start_utc")
+        try:
+            shift_start = (datetime.fromisoformat(raw_start.replace("Z", "+00:00"))
+                           if isinstance(raw_start, str) else raw_start)
+        except (TypeError, ValueError):
+            raise ValueError("invalid roster shift interval") from None
+        if (not isinstance(shift_start, datetime) or shift_start.tzinfo is None
+                or shift_start.utcoffset() is None):
+            raise ValueError("invalid roster shift interval")
+        if applied_at >= shift_start:
+            raise ValueError("shift has already started")
 
         changed = [dict(item) for item in shifts]
         target = next(item for item in changed if item.get("id") == shift_id)
