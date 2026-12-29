@@ -47,15 +47,18 @@ export function parseOperationalMetrics(payload,{expectedVenueId,range}={}){
   const kpis={};
   for(const name of OPERATIONAL_KPIS){
     const metric=payload.kpis[name];
-    if(!record(metric)||!['available','unavailable','stale'].includes(metric.status)||
+    if(!record(metric)||!['available','unavailable','stale','mock'].includes(metric.status)||
        !(metric.source===null||(typeof metric.source==='string'&&metric.source.trim()))||
        !(metric.as_of===null||instant(metric.as_of)))fail();
     if(metric.status==='available'){
-      if(!Number.isSafeInteger(metric.value)||metric.value<0||typeof metric.source!=='string')fail();
+      if(!Number.isSafeInteger(metric.value)||metric.value<0||typeof metric.source!=='string'||metric.source==='synthetic')fail();
     }else if(metric.status==='unavailable'){
       // The Python domain's unavailable() projection always has no source timestamp.
       // A timestamp here would falsely imply that an unavailable value was observed.
       if(metric.value!==null||metric.as_of!==null)fail();
+    }else if(metric.status==='mock'){
+      // Python marks synthetic fixtures as mock; never normalize them to live.
+      if(!Number.isSafeInteger(metric.value)||metric.value<0||metric.source!=='synthetic')fail();
     }else if(metric.status==='stale'){
       // Python may downgrade an old but otherwise valid observation to stale.
       // Keep its value and original source timestamp; never relabel it current.
