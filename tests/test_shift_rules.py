@@ -2,7 +2,12 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
-from horeca_ops.shift_rules import (ShiftWindow, find_staff_shift_conflict,\n    find_staff_shift_conflicts, validate_shift_window)
+from horeca_ops.shift_rules import (
+    ShiftWindow,
+    find_staff_shift_conflict,
+    find_staff_shift_conflicts,
+    validate_shift_window,
+)
 
 
 def shift(start, end, *, venue="venue-a", staff="staff-1"):
