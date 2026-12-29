@@ -203,3 +203,26 @@ def apply_approved_offer(db, *, principal, offer_id, week_start,
     except Exception:
         db.rollback()
         raise
+
+
+
+def apply_approved_offer_from_server_clock(
+    db, *, principal, offer_id, week_start, expected_roster_revision,
+    event_id, clock=None,
+):
+    """Apply using this server process's clock, never a browser-supplied time.
+
+    clock is a deterministic test seam; production callers must omit it.
+    The lower-level apply_approved_offer remains available to trusted
+    internal callers that already own timestamp provenance.
+    """
+    clock_fn = clock if clock is not None else (lambda: datetime.now(timezone.utc))
+    applied_at = clock_fn()
+    if (not isinstance(applied_at, datetime) or applied_at.tzinfo is None
+            or applied_at.utcoffset() is None):
+        raise ValueError("server clock must return a timezone-aware timestamp")
+    return apply_approved_offer(
+        db, principal=principal, offer_id=offer_id, week_start=week_start,
+        expected_roster_revision=expected_roster_revision,
+        applied_at=applied_at, event_id=event_id,
+    )
