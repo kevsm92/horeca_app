@@ -12,6 +12,11 @@ except ImportError:  # direct execution from backend/ during local focused tests
     from roster_conflicts import roster_conflicts
 
 
+def _shift_has_started(shift_start, applied_at):
+    """Compare actual instants, including repeated wall times at DST fall-back."""
+    return applied_at.astimezone(timezone.utc) >= shift_start.astimezone(timezone.utc)
+
+
 def initialize(db):
     db.execute("""CREATE TABLE IF NOT EXISTS shift_swap_roster_changes (
         event_id TEXT PRIMARY KEY CHECK(length(trim(event_id)) > 0),
@@ -130,7 +135,8 @@ def apply_approved_offer(db, *, principal, offer_id, week_start,
         if len(matches) != 1 or matches[0].get("staff_id") != offered_by:
             raise ValueError("offered shift no longer belongs to the offering employee")
         # A delayed approval must never reassign a shift after its start instant.
-        # Compare aware instants directly so differing offsets and DST folds are safe.
+        # UTC normalization is required: same-ZoneInfo datetime comparisons can
+        # otherwise collapse the two occurrences of a repeated DST wall time.
         raw_start = matches[0].get("start_utc")
         try:
             shift_start = (datetime.fromisoformat(raw_start.replace("Z", "+00:00"))
@@ -140,7 +146,7 @@ def apply_approved_offer(db, *, principal, offer_id, week_start,
         if (not isinstance(shift_start, datetime) or shift_start.tzinfo is None
                 or shift_start.utcoffset() is None):
             raise ValueError("invalid roster shift interval")
-        if applied_at >= shift_start:
+        if _shift_has_started(shift_start, applied_at):
             raise ValueError("shift has already started")
 
         changed = [dict(item) for item in shifts]
@@ -205,7 +211,6 @@ def apply_approved_offer(db, *, principal, offer_id, week_start,
     except Exception:
         db.rollback()
         raise
-
 
 
 def apply_approved_offer_from_server_clock(
