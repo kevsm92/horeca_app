@@ -2,6 +2,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import Iterable, Optional
+from .station_coverage import ShiftCoverageRecord, StationCoverage, aggregate_station_coverage
 
 @dataclass(frozen=True)
 class Metric:
@@ -22,13 +23,13 @@ class OperationalStats:
     open_kitchen_tickets: Metric
     occupied_tables: Metric
     captured_sales_cents: Metric
+    station_coverage: tuple[StationCoverage, ...] | None
 
 def _require_aware(value: datetime, field: str) -> None:
     if value.tzinfo is None or value.utcoffset() is None:
         raise ValueError(f"{field} must be timezone-aware")
 
 def _metric(value: int, *, source: str, as_of: datetime | None, generated_at: datetime, stale_after: timedelta | None) -> Metric:
-    # Synthetic fixtures must never be presented as live/available operational data.
     status = "mock" if source == "synthetic" else "available"
     if as_of is not None and stale_after is not None and generated_at - as_of > stale_after:
         status = "stale"
@@ -37,7 +38,7 @@ def _metric(value: int, *, source: str, as_of: datetime | None, generated_at: da
 def unavailable(source: str | None = None) -> Metric:
     return Metric(None, "unavailable", source, None)
 
-def aggregate_operational_stats(*, venue_id: str, generated_at: datetime, clocked_in_staff: Optional[Iterable[object]], scheduled_staff: Optional[Iterable[object]], upcoming_shifts: Optional[Iterable[object]], pending_requests: Optional[Iterable[object]], accepted_orders: Optional[Iterable[object]], open_kitchen_tickets: Optional[Iterable[object]], occupied_tables: Optional[Iterable[object]], captured_sales_cents: Optional[int], source: str = "synthetic", source_as_of: datetime | None = None, stale_after: timedelta | None = None) -> OperationalStats:
+def aggregate_operational_stats(*, venue_id: str, generated_at: datetime, clocked_in_staff: Optional[Iterable[object]], scheduled_staff: Optional[Iterable[object]], upcoming_shifts: Optional[Iterable[object]], pending_requests: Optional[Iterable[object]], accepted_orders: Optional[Iterable[object]], open_kitchen_tickets: Optional[Iterable[object]], occupied_tables: Optional[Iterable[object]], captured_sales_cents: Optional[int], station_coverage_records: Iterable[ShiftCoverageRecord] | None = None, source: str = "synthetic", source_as_of: datetime | None = None, stale_after: timedelta | None = None) -> OperationalStats:
     if not isinstance(venue_id, str) or not venue_id.strip():
         raise ValueError("venue_id must be a non-empty string")
     _require_aware(generated_at, "generated_at")
@@ -54,4 +55,7 @@ def aggregate_operational_stats(*, venue_id: str, generated_at: datetime, clocke
             return unavailable(source)
         return _metric(sum(1 for _ in records), source=source, as_of=source_as_of, generated_at=generated_at, stale_after=stale_after)
     sales = unavailable(source) if captured_sales_cents is None else _metric(captured_sales_cents, source=source, as_of=source_as_of, generated_at=generated_at, stale_after=stale_after)
-    return OperationalStats(venue_id=venue_id, generated_at=generated_at, actual_clocked_in_staff=count(clocked_in_staff), scheduled_staff=count(scheduled_staff), upcoming_shifts=count(upcoming_shifts), pending_requests=count(pending_requests), accepted_orders=count(accepted_orders), open_kitchen_tickets=count(open_kitchen_tickets), occupied_tables=count(occupied_tables), captured_sales_cents=sales)
+    coverage = None if station_coverage_records is None else aggregate_station_coverage(
+        records=station_coverage_records, server_venue_id=venue_id, at=generated_at
+    )
+    return OperationalStats(venue_id=venue_id, generated_at=generated_at, actual_clocked_in_staff=count(clocked_in_staff), scheduled_staff=count(scheduled_staff), upcoming_shifts=count(upcoming_shifts), pending_requests=count(pending_requests), accepted_orders=count(accepted_orders), open_kitchen_tickets=count(open_kitchen_tickets), occupied_tables=count(occupied_tables), captured_sales_cents=sales, station_coverage=coverage)
