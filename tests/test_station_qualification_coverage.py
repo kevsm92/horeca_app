@@ -23,7 +23,7 @@ def shift(staff="s1", venue="v1", station="kitchen", present=True):
 def aggregate(records, evidence=None, policies=None):
     return aggregate_qualified_station_coverage(
         records=records,
-        qualification_records_by_staff=evidence or {"s1": VALID},
+        qualification_records_by_staff={"s1": VALID} if evidence is None else evidence,
         required_qualifications_by_station=policies if policies is not None else {"kitchen": REQ},
         server_venue_id="v1",
         at=NOW,
@@ -86,3 +86,13 @@ def test_invalid_or_naive_aggregation_time_is_rejected():
             required_qualifications_by_station={}, server_venue_id="v1",
             at=datetime(2026, 12, 30),
         )
+
+
+def test_clock_out_without_clock_in_is_rejected():
+    invalid = ShiftCoverageRecord(
+        staff_id="s1", venue_id="v1", station_id="kitchen",
+        starts_at=NOW - timedelta(hours=1), ends_at=NOW + timedelta(hours=2),
+        clocked_in_at=None, clocked_out_at=NOW, shift_id="shift-s1",
+    )
+    with pytest.raises(ValueError, match="clock-out requires a clock-in"):
+        aggregate([invalid])
