@@ -1,8 +1,11 @@
 """Offline manager-only roster publication readiness; advisory, never publishes."""
 from datetime import datetime, timezone
 
+from roster_minimum_coverage import minimum_station_coverage
 
-def publication_readiness(*, principal, shifts, week_start, week_end, required_stations):
+
+def publication_readiness(*, principal, shifts, week_start, week_end,
+                          required_stations, minimums=None):
     if not getattr(principal, 'authenticated', False) or getattr(principal, 'role', None) not in ('manager', 'owner'):
         raise PermissionError('manager authentication required')
     venue = getattr(principal, 'venue_id', None)
@@ -16,6 +19,10 @@ def publication_readiness(*, principal, shifts, week_start, week_end, required_s
         raise ValueError('exactly seven days required')
     if len(set(required_stations)) != len(required_stations) or any(not isinstance(s, str) or not s.strip() for s in required_stations):
         raise ValueError('unique nonempty stations required')
+    if minimums is None:
+        minimums = {}
+    if not isinstance(minimums, dict):
+        raise ValueError('minimums must be a mapping')
     selected = []
     for s in shifts:
         if s['venue_id'] != venue:
@@ -36,13 +43,30 @@ def publication_readiness(*, principal, shifts, week_start, week_end, required_s
             if left[1] == right[1] and left[3] < right[4] and right[3] < left[4]:
                 conflicts.append(tuple(sorted((left[0], right[0]))))
     missing = sorted(set(required_stations) - {s[2] for s in selected})
+
+    coverage = minimum_station_coverage(
+        principal=principal,
+        shifts=shifts,
+        window_start=week_start,
+        window_end=week_end,
+        minimums=minimums,
+    )
+    coverage_shortfalls = [
+        {'station': row['station'], 'intervals': row['shortfalls']}
+        for row in coverage['stations'] if row['shortfalls']
+    ]
     blockers = []
     if conflicts:
         blockers.append('overlapping_staff_shifts')
     if missing:
         blockers.append('stations_without_any_scheduled_shift')
+    if coverage_shortfalls:
+        blockers.append('configured_station_minimum_shortfall')
     return {'venue_id': venue, 'source': 'scheduled_shifts_only', 'actual_presence': 'unknown',
             'week_start': start.isoformat(), 'week_end': end.isoformat(),
             'shift_count': len(selected), 'overlap_pairs': sorted(conflicts),
-            'stations_without_shifts': missing, 'advisory_blockers': blockers,
+            'stations_without_shifts': missing,
+            'coverage_targets_configured': bool(minimums),
+            'coverage_shortfalls': coverage_shortfalls,
+            'advisory_blockers': blockers,
             'ready_for_manager_review': not blockers, 'published': False}
