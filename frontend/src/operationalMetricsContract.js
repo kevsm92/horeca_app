@@ -42,6 +42,7 @@ export function parseOperationalMetrics(payload,{expectedVenueId,range}={}){
      payload.venue.id!==expectedVenueId||!['day','week','month'].includes(range)||
      payload.range!==range||!instant(payload.generated_at)||
      !validTimezone(payload.timezone)||!record(payload.kpis))fail();
+  const generatedAtMs=Date.parse(payload.generated_at);
   const keys=Object.keys(payload.kpis);
   if(keys.length!==OPERATIONAL_KPIS.length||OPERATIONAL_KPIS.some(key=>!Object.hasOwn(payload.kpis,key)))fail();
   const kpis={};
@@ -50,6 +51,10 @@ export function parseOperationalMetrics(payload,{expectedVenueId,range}={}){
     if(!record(metric)||!['available','unavailable','stale','mock'].includes(metric.status)||
        !(metric.source===null||(typeof metric.source==='string'&&metric.source.trim()))||
        !(metric.as_of===null||instant(metric.as_of)))fail();
+    // Python operational_stats rejects source_as_of later than generated_at.
+    // Enforce the same invariant here so future observations cannot be
+    // presented as valid freshness or historical provenance.
+    if(metric.as_of!==null&&Date.parse(metric.as_of)>generatedAtMs)fail();
     if(metric.status==='available'){
       if(!Number.isSafeInteger(metric.value)||metric.value<0||typeof metric.source!=='string'||metric.source==='synthetic')fail();
     }else if(metric.status==='unavailable'){
