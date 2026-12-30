@@ -100,3 +100,62 @@ def test_rejects_inconsistent_completeness_flag():
         assess_station_availability_targets(
             availability=(row(complete=False),), required_staff_by_station={}
         )
+
+
+def test_break_adjusted_projection_flows_into_station_target_gap():
+    from datetime import datetime, timedelta, timezone
+    from horeca_ops.break_events import BreakEvent, reduce_break_events
+    from horeca_ops.station_availability import aggregate_station_availability
+    from horeca_ops.station_coverage import ShiftCoverageRecord
+
+    now = datetime(2026, 12, 30, 8, tzinfo=timezone.utc)
+    records = tuple(
+        ShiftCoverageRecord(
+            staff_id=staff, venue_id="v1", station_id="kitchen",
+            starts_at=now - timedelta(hours=1), ends_at=now + timedelta(hours=1),
+            clocked_in_at=now - timedelta(minutes=10), shift_id=f"shift-{staff}",
+        )
+        for staff in ("s1", "s2")
+    )
+    events = (BreakEvent(
+        event_id="break-start-1", venue_id="v1", staff_id="s1",
+        shift_id="shift-s1", kind="START", occurred_at=now - timedelta(minutes=5),
+        actor_id="synthetic-kiosk", source="kiosk",
+    ),)
+    state = reduce_break_events(
+        events=events, server_venue_id="v1", staff_id="s1", shift_id="shift-s1"
+    )
+    projection = aggregate_station_availability(
+        records=records, break_states=(state,), server_venue_id="v1", at=now
+    )
+    assessment = assess_station_availability_targets(
+        availability=projection, required_staff_by_station={"kitchen": 2}
+    )[0]
+
+    assert (assessment.scheduled_staff, assessment.clocked_in_staff) == (2, 2)
+    assert (assessment.on_break_staff, assessment.available_staff) == (1, 1)
+    assert assessment.available_gap == 1
+    assert assessment.status == "below_target"
+
+
+def test_missing_break_source_keeps_station_target_gap_unknown_end_to_end():
+    from datetime import datetime, timedelta, timezone
+    from horeca_ops.station_availability import aggregate_station_availability
+    from horeca_ops.station_coverage import ShiftCoverageRecord
+
+    now = datetime(2026, 12, 30, 8, tzinfo=timezone.utc)
+    record = ShiftCoverageRecord(
+        staff_id="s1", venue_id="v1", station_id="kitchen",
+        starts_at=now - timedelta(hours=1), ends_at=now + timedelta(hours=1),
+        clocked_in_at=now - timedelta(minutes=10), shift_id="shift-s1",
+    )
+    projection = aggregate_station_availability(
+        records=(record,), break_states=None, server_venue_id="v1", at=now
+    )
+    assessment = assess_station_availability_targets(
+        availability=projection, required_staff_by_station={"kitchen": 1}
+    )[0]
+
+    assert assessment.available_staff is None
+    assert assessment.available_gap is None
+    assert assessment.status == "unknown"
