@@ -39,6 +39,7 @@ def create_handover(*, principal, handover_id, station_id, outgoing_staff_id,
                     pending_task_ids, created_at):
     """Prepare a handover; only an authenticated manager/owner may create it."""
     if (not getattr(principal, "authenticated", False)
+            or getattr(principal, "status", None) != "ACTIVE"
             or getattr(principal, "role", None) not in ("manager", "owner")):
         raise PermissionError("manager authentication required")
     venue_id = getattr(principal, "venue_id", None)
@@ -66,8 +67,9 @@ def create_handover(*, principal, handover_id, station_id, outgoing_staff_id,
 
 def acknowledge_handover(*, principal, handover, acknowledged_at):
     """Acknowledge only as the named incoming staff member in the same venue."""
-    if not getattr(principal, "authenticated", False):
-        raise PermissionError("authentication required")
+    if (not getattr(principal, "authenticated", False)
+            or getattr(principal, "status", None) != "ACTIVE"):
+        raise PermissionError("active authentication required")
     if not isinstance(handover, Handover):
         raise ValueError("handover required")
     if getattr(principal, "venue_id", None) != handover.venue_id:
