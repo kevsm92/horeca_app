@@ -25,6 +25,8 @@ def initialize(db):
         created_by_staff_id TEXT NOT NULL, PRIMARY KEY (venue_id, handover_id),
         CHECK(length(trim(venue_id)) > 0), CHECK(length(trim(handover_id)) > 0),
         CHECK(outgoing_staff_id <> incoming_staff_id))""")
+    db.execute("""CREATE UNIQUE INDEX IF NOT EXISTS uq_staff_handover_shift_pair
+        ON staff_handovers(venue_id, station_id, outgoing_shift_id, incoming_shift_id)""")
     db.execute("""CREATE TABLE IF NOT EXISTS staff_handover_acknowledgements (
         event_id TEXT PRIMARY KEY CHECK(length(trim(event_id)) > 0),
         venue_id TEXT NOT NULL, handover_id TEXT NOT NULL,
