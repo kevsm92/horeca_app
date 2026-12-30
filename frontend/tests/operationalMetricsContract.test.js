@@ -48,3 +48,15 @@ test('historical presentation states never imply that an authenticated request o
 test('unknown historical states fail closed',()=>{
   for(const helper of [historicalViewMessage,historicalViewAccessibility,historicalConnectionNotice]){assert.throws(()=>helper('ready'),TypeError);assert.throws(()=>helper(null),TypeError);}
 });
+test('rejects KPI source timestamps later than the Python response generation time',()=>{
+  for(const status of ['available','stale','mock']){
+    const payload=valid();
+    payload.kpis.accepted_orders={value:7,status,source:status==='mock'?'synthetic':'orders-projection',as_of:'2026-12-25T12:00:01Z'};
+    assert.throws(()=>parse(payload),OperationalMetricsContractError,status+' source timestamp is in the future');
+  }
+});
+test('accepts a KPI source timestamp equal to the Python response generation time',()=>{
+  const payload=valid();
+  payload.kpis.accepted_orders.as_of=payload.generated_at;
+  assert.equal(parse(payload).kpis.accepted_orders.asOf,payload.generated_at);
+});
