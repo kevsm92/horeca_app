@@ -40,6 +40,11 @@ class StaffHandoverStoreTests(unittest.TestCase):
             acknowledge_handover_record(self.db, principal=other, venue_id="venue-a",
                 handover_id="handover-1", acknowledged_at=CREATED + timedelta(minutes=1), event_id="ack-1")
 
+    def test_unrelated_staff_in_same_venue_cannot_read(self):
+        outsider = SimpleNamespace(**{**vars(INCOMING), "staff_id": "staff-other"})
+        with self.assertRaises(PermissionError):
+            read_handover_record(self.db, principal=outsider, venue_id="venue-a", handover_id="handover-1")
+
     def test_manager_only_and_duplicate_creation_rejected(self):
         staff = SimpleNamespace(**{**vars(MANAGER), "role": "staff"})
         with self.assertRaises(PermissionError):

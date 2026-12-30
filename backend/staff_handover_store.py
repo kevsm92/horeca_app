@@ -114,6 +114,10 @@ def read_handover_record(db, *, principal, venue_id, handover_id):
         WHERE h.venue_id=? AND h.handover_id=?""", (trusted_venue, handover_id)).fetchone()
     if row is None:
         raise LookupError("handover not found")
+    role = getattr(principal, "role", None)
+    staff_id = getattr(principal, "staff_id", None)
+    if role not in ("manager", "owner") and staff_id not in (row[2], row[3]):
+        raise PermissionError("handover participant or manager access required")
     return {"handover_id": row[0], "station_id": row[1],
             "outgoing_staff_id": row[2], "incoming_staff_id": row[3],
             "outgoing_shift_id": row[4], "incoming_shift_id": row[5],
