@@ -52,6 +52,27 @@ class StaffHandoverStoreTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             create_handover_record(self.db, principal=MANAGER, handover=self.handover)
 
+    def test_same_station_shift_pair_cannot_be_handed_over_twice(self):
+        duplicate = create_handover(
+            principal=MANAGER, handover_id="handover-2", station_id="bar",
+            outgoing_staff_id="staff-out", incoming_staff_id="staff-in",
+            outgoing_shift_id="shift-out", incoming_shift_id="shift-in",
+            pending_task_ids=["task-other"], created_at=CREATED + timedelta(minutes=5))
+        with self.assertRaises(ValueError):
+            create_handover_record(self.db, principal=MANAGER, handover=duplicate)
+        count = self.db.execute("SELECT COUNT(*) FROM staff_handovers").fetchone()[0]
+        self.assertEqual(count, 1)
+
+    def test_different_station_shift_pair_remains_independent(self):
+        other_station = create_handover(
+            principal=MANAGER, handover_id="handover-kitchen", station_id="kitchen",
+            outgoing_staff_id="staff-out", incoming_staff_id="staff-in",
+            outgoing_shift_id="shift-out", incoming_shift_id="shift-in",
+            pending_task_ids=["task-prep"], created_at=CREATED + timedelta(minutes=5))
+        create_handover_record(self.db, principal=MANAGER, handover=other_station)
+        count = self.db.execute("SELECT COUNT(*) FROM staff_handovers").fetchone()[0]
+        self.assertEqual(count, 2)
+
     def test_acknowledgement_is_one_time_and_not_backdated(self):
         with self.assertRaises(ValueError):
             acknowledge_handover_record(self.db, principal=INCOMING, venue_id="venue-a",
