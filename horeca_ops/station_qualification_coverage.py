@@ -76,6 +76,8 @@ def aggregate_qualified_station_coverage(
             continue
 
         present = False
+        if record.clocked_out_at is not None and record.clocked_in_at is None:
+            raise ValueError("clock-out requires a clock-in")
         if record.clocked_in_at is not None:
             if record.clocked_in_at.tzinfo is None or record.clocked_in_at.utcoffset() is None:
                 raise ValueError("clock-in must be timezone-aware")
