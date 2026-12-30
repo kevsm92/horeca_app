@@ -34,6 +34,16 @@ def test_incomplete_break_history_produces_unknown_not_zero_or_healthy():
     assert result.status == "unknown"
 
 
+def test_missing_break_source_with_no_clocked_staff_is_known_zero():
+    result = assess_station_availability_targets(
+        availability=(row(scheduled=2, clocked=0, on_break=0, available=0, complete=False),),
+        required_staff_by_station={"kitchen": 1},
+    )[0]
+    assert result.available_staff == 0
+    assert result.available_gap == 1
+    assert result.status == "below_target"
+
+
 def test_verified_empty_station_is_a_real_zero_gap_assessment():
     result = assess_station_availability_targets(
         availability=(), required_staff_by_station={"bar": 1}
@@ -86,7 +96,7 @@ def test_rejects_boolean_and_negative_targets():
 
 def test_rejects_inconsistent_completeness_flag():
     import pytest
-    with pytest.raises(ValueError, match="completeness"):
+    with pytest.raises(ValueError, match="incomplete break source"):
         assess_station_availability_targets(
             availability=(row(complete=False),), required_staff_by_station={}
         )

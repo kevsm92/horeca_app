@@ -61,20 +61,24 @@ def assess_station_availability_targets(
             raise ValueError("staff counts must be non-negative integers")
         if row.clocked_in_staff > row.scheduled_staff:
             raise ValueError("clocked-in staff cannot exceed scheduled staff")
-        if row.available_staff is None:
-            if row.on_break_staff is not None:
-                raise ValueError("unknown availability requires unknown break count")
-        else:
+        if not isinstance(row.break_state_available, bool):
+            raise ValueError("break_state_available must be boolean")
+        if row.break_state_available:
+            if row.available_staff is None or row.on_break_staff is None:
+                raise ValueError("complete break source requires known availability counts")
+        elif row.clocked_in_staff == 0:
+            if row.available_staff != 0 or row.on_break_staff != 0:
+                raise ValueError("zero clocked-in staff must reconcile to zero availability")
+        elif row.available_staff is not None or row.on_break_staff is not None:
+            raise ValueError("incomplete break source requires unknown availability counts")
+
+        if row.available_staff is not None:
             if not isinstance(row.available_staff, int) or isinstance(row.available_staff, bool) or row.available_staff < 0:
                 raise ValueError("available staff must be a non-negative integer")
             if not isinstance(row.on_break_staff, int) or isinstance(row.on_break_staff, bool) or row.on_break_staff < 0:
                 raise ValueError("known break count must be a non-negative integer")
             if row.on_break_staff + row.available_staff != row.clocked_in_staff:
                 raise ValueError("available and on-break staff must reconcile to clocked-in staff")
-        if not isinstance(row.break_state_available, bool):
-            raise ValueError("break_state_available must be boolean")
-        if row.break_state_available != (row.available_staff is not None):
-            raise ValueError("break source completeness must match availability certainty")
         observed[row.station_id] = row
 
     result: list[StationAvailabilityAssessment] = []
