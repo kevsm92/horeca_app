@@ -13,6 +13,7 @@ class ShiftCoverageRecord:
     ends_at: datetime
     clocked_in_at: datetime | None = None
     clocked_out_at: datetime | None = None
+    shift_id: str | None = None
 
 @dataclass(frozen=True)
 class StationCoverage:
