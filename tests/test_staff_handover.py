@@ -6,8 +6,8 @@ import pytest
 from staff_handover import create_handover, acknowledge_handover
 
 NOW = datetime(2026, 12, 30, 17, 0, tzinfo=timezone.utc)
-MANAGER = SimpleNamespace(authenticated=True, role="manager", venue_id="venue-demo")
-INCOMING = SimpleNamespace(authenticated=True, role="staff", venue_id="venue-demo", staff_id="staff-in")
+MANAGER = SimpleNamespace(authenticated=True, role="manager", status="ACTIVE", venue_id="venue-demo")
+INCOMING = SimpleNamespace(authenticated=True, role="staff", status="ACTIVE", venue_id="venue-demo", staff_id="staff-in")
 
 
 def make_handover(**overrides):
@@ -27,8 +27,9 @@ def test_manager_can_prepare_minimal_venue_scoped_handover():
 
 
 def test_only_authenticated_manager_or_owner_can_create():
-    for principal in [SimpleNamespace(authenticated=False, role="manager", venue_id="venue-demo"),
-                      SimpleNamespace(authenticated=True, role="staff", venue_id="venue-demo")]:
+    for principal in [SimpleNamespace(authenticated=False, role="manager", status="ACTIVE", venue_id="venue-demo"),
+                      SimpleNamespace(authenticated=True, role="staff", status="ACTIVE", venue_id="venue-demo"),
+                      SimpleNamespace(authenticated=True, role="manager", status="SUSPENDED", venue_id="venue-demo")]:
         with pytest.raises(PermissionError):
             make_handover(principal=principal)
 
@@ -49,12 +50,15 @@ def test_handover_rejects_naive_time_and_malformed_task_ids():
 
 def test_only_named_incoming_staff_can_acknowledge_in_same_venue():
     h = make_handover()
-    other = SimpleNamespace(authenticated=True, role="staff", venue_id="venue-demo", staff_id="staff-other")
-    foreign = SimpleNamespace(authenticated=True, role="staff", venue_id="venue-other", staff_id="staff-in")
+    other = SimpleNamespace(authenticated=True, role="staff", status="ACTIVE", venue_id="venue-demo", staff_id="staff-other")
+    foreign = SimpleNamespace(authenticated=True, role="staff", status="ACTIVE", venue_id="venue-other", staff_id="staff-in")
+    inactive = SimpleNamespace(authenticated=True, role="staff", status="OFFBOARDED", venue_id="venue-demo", staff_id="staff-in")
     with pytest.raises(PermissionError):
         acknowledge_handover(principal=other, handover=h, acknowledged_at=NOW)
     with pytest.raises(PermissionError):
         acknowledge_handover(principal=foreign, handover=h, acknowledged_at=NOW)
+    with pytest.raises(PermissionError):
+        acknowledge_handover(principal=inactive, handover=h, acknowledged_at=NOW)
 
 
 def test_acknowledgement_is_immutable_and_cannot_be_backdated_or_replayed():
