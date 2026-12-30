@@ -82,3 +82,26 @@ def test_stale_synthetic_data_remains_stale_not_mock_or_live():
     s = aggregate_operational_stats(**args(source="synthetic", source_as_of=NOW - timedelta(minutes=6), stale_after=timedelta(minutes=5)))
     assert s.accepted_orders.status == "stale"
     assert s.accepted_orders.source == "synthetic"
+
+from horeca_ops import ShiftCoverageRecord
+def _coverage_shift(staff, station, venue="venue-demo", **overrides):
+    values = dict(staff_id=staff, venue_id=venue, station_id=station,
+                  starts_at=NOW-timedelta(hours=1), ends_at=NOW+timedelta(hours=1))
+    values.update(overrides)
+    return ShiftCoverageRecord(**values)
+
+def test_station_coverage_is_exposed_with_distinct_scheduled_and_present_counts():
+    s = aggregate_operational_stats(**args(station_coverage_records=[
+        _coverage_shift("a", "kitchen", clocked_in_at=NOW-timedelta(minutes=10)),
+        _coverage_shift("b", "kitchen"),
+        _coverage_shift("c", "bar", venue="other-venue"),
+    ]))
+    assert s.station_coverage is not None
+    assert [(x.station_id, x.scheduled_staff, x.actually_present_staff)
+            for x in s.station_coverage] == [("kitchen", 2, 1)]
+
+def test_missing_station_coverage_source_is_not_reported_as_zero():
+    assert aggregate_operational_stats(**args()).station_coverage is None
+
+def test_explicit_empty_station_coverage_source_is_zero():
+    assert aggregate_operational_stats(**args(station_coverage_records=[])).station_coverage == ()
