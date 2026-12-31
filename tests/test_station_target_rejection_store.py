@@ -65,6 +65,13 @@ class StationTargetRejectionStoreTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "reason"):
             self.reject(reason="  ")
 
+    def test_rejection_and_audit_rows_are_immutable(self):
+        self.reject()
+        with self.assertRaisesRegex(sqlite3.IntegrityError, "immutable"):
+            self.db.execute("UPDATE station_target_rejections SET reason='rewritten' WHERE revision=1")
+        with self.assertRaisesRegex(sqlite3.IntegrityError, "append-only"):
+            self.db.execute("DELETE FROM station_target_audit WHERE revision=1")
+
     def test_naive_timestamp_is_rejected(self):
         with self.assertRaisesRegex(ValueError, "timezone-aware"):
             self.reject(rejected_at=datetime(2026, 12, 31, 2))
