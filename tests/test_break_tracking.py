@@ -32,7 +32,7 @@ def test_start_and_end_are_separate_append_only_events():
 
 def test_second_open_break_is_rejected():
     with pytest.raises(ValueError, match="already has an open break"):
-        start([start()])
+        start([start()], event_id="b2")
 
 
 def test_end_requires_matching_open_break():
@@ -63,3 +63,9 @@ def test_duplicate_event_id_is_rejected():
 def test_naive_timestamp_is_rejected():
     with pytest.raises(ValueError, match="timezone-aware"):
         start(occurred_at=datetime(2026, 12, 30, 10))
+
+
+
+def test_end_event_id_must_retain_its_start_reference():
+    with pytest.raises(ValueError, match="start_event_id"):
+        finish([start()], event_id="unrelated-end-id")
