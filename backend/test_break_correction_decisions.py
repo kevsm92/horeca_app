@@ -37,7 +37,8 @@ class BreakCorrectionDecisionTests(unittest.TestCase):
     def decide(self, **kwargs):
         args = dict(principal=self.manager, request_id="req-a", expected_revision=1,
                     approve=True, note="Verified against kiosk incident log",
-                    decided_at=self.now)
+                    decided_at=self.now,
+                    manager_can_review=lambda venue, actor: venue == "venue-a" and actor == "manager-a")
         args.update(kwargs)
         return decide_break_correction(self.db, **args)
 
@@ -113,7 +114,7 @@ class BreakCorrectionDecisionTests(unittest.TestCase):
             ("venue-a", "req-a", 1, "manager-a", "APPROVED", self.now.isoformat(), "ok", "e-3", "{}"),
             ("venue-a", "req-a", 3, "", "APPROVED", self.now.isoformat(), "ok", "e-4", "{}"),
             ("venue-a", "req-a", 3, "manager-a", "PENDING", self.now.isoformat(), "ok", "e-5", "{}"),
-            ("venue-a", "req-a", 3, "manager-a", "REJECTED", self.now.isoformat(), " " * 2, "e-6", "{}"),
+            ("venue-a", "req-a", 3, "manager-a", "REJECTED", self.now.isoformat(), "  ", "e-6", "{}"),
             ("venue-a", "req-a", 3, "manager-a", "REJECTED", self.now.isoformat(), "x" * 241, "e-7", "{}"),
             ("venue-a", "missing", 3, "manager-a", "REJECTED", self.now.isoformat(), "ok", "e-8", "{}"),
         )
@@ -127,6 +128,24 @@ class BreakCorrectionDecisionTests(unittest.TestCase):
         with self.assertRaisesRegex(sqlite3.IntegrityError, "retained"):
             db.execute("DELETE FROM break_correction_decisions")
         db.close()
+
+    def test_generic_manager_role_without_explicit_capability_is_denied(self):
+        with self.assertRaisesRegex(PermissionError, "explicit venue-scoped"):
+            decide_break_correction(
+                self.db, principal=self.manager, request_id="req-a", expected_revision=1,
+                approve=True, note="Reviewed", decided_at=self.now,
+                manager_can_review=lambda venue, actor: False,
+            )
+        status, revision = self.db.execute(
+            "SELECT status,revision FROM break_correction_requests WHERE venue_id='venue-a' AND request_id='req-a'"
+        ).fetchone()
+        self.assertEqual((status, revision), ("PENDING", 1))
+        self.assertEqual(self.db.execute("SELECT COUNT(*) FROM break_correction_decisions").fetchone()[0], 0)
+
+    def test_capability_is_checked_against_server_derived_venue_and_actor(self):
+        observed = []
+        self.decide(manager_can_review=lambda venue, actor: observed.append((venue, actor)) or True)
+        self.assertEqual(observed, [("venue-a", "manager-a")])
 
 
 if __name__ == "__main__":

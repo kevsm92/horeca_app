@@ -45,12 +45,14 @@ def init_decision_schema(db: sqlite3.Connection) -> None:
 def decide_break_correction(db: sqlite3.Connection, *, principal,
                             request_id: str, expected_revision: int,
                             approve: bool, note: str,
-                            decided_at: datetime) -> BreakCorrectionRequest:
-    """Persist one manager decision with venue scope, revision guard and audit.
+                            decided_at: datetime, manager_can_review) -> BreakCorrectionRequest:
+    """Persist one manager decision with venue scope, explicit capability and audit.
 
-    The authenticated principal supplies actor and venue. The proposal's source
-    attendance event remains unchanged; applying an accepted correction is a
-    separate, explicitly authorized workflow.
+    The authenticated principal supplies actor and venue. The caller must provide
+    a trusted authorization callback that confirms the actor has the specific
+    break-correction review capability in that venue. A generic manager/owner
+    role is not sufficient. The proposal's source attendance event remains
+    unchanged; applying an accepted correction is a separate workflow.
     """
     if not getattr(principal, "authenticated", False) or getattr(principal, "role", None) not in ("manager", "owner"):
         raise PermissionError("manager authentication required")
@@ -58,6 +60,8 @@ def decide_break_correction(db: sqlite3.Connection, *, principal,
     actor = getattr(principal, "actor_id", None)
     if any(not isinstance(value, str) or not value.strip() for value in (venue, actor)):
         raise PermissionError("trusted venue and manager identity required")
+    if not callable(manager_can_review) or not manager_can_review(venue, actor):
+        raise PermissionError("explicit venue-scoped break-correction review permission required")
     if not isinstance(request_id, str) or not request_id.strip():
         raise ValueError("request id required")
     if type(expected_revision) is not int or expected_revision < 1:
