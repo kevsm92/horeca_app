@@ -45,6 +45,18 @@ def init_schema(db: sqlite3.Connection) -> None:
         occurred_at TEXT NOT NULL,
         reason TEXT NOT NULL
     )""")
+    db.execute("""CREATE TRIGGER IF NOT EXISTS station_target_rejections_no_update
+        BEFORE UPDATE ON station_target_rejections
+        BEGIN SELECT RAISE(ABORT, 'station target rejections are immutable'); END""")
+    db.execute("""CREATE TRIGGER IF NOT EXISTS station_target_rejections_no_delete
+        BEFORE DELETE ON station_target_rejections
+        BEGIN SELECT RAISE(ABORT, 'station target rejections are immutable'); END""")
+    db.execute("""CREATE TRIGGER IF NOT EXISTS station_target_audit_no_update
+        BEFORE UPDATE ON station_target_audit
+        BEGIN SELECT RAISE(ABORT, 'station target audit is append-only'); END""")
+    db.execute("""CREATE TRIGGER IF NOT EXISTS station_target_audit_no_delete
+        BEFORE DELETE ON station_target_audit
+        BEGIN SELECT RAISE(ABORT, 'station target audit is append-only'); END""")
     db.commit()
 
 
