@@ -95,6 +95,8 @@ def end_break_event(*, events: Iterable[BreakEvent], start_event_id: str,
     _aware(occurred_at)
     if venue_id != server_venue_id:
         raise PermissionError("break event venue does not match server venue")
+    if event_id != f"{start_event_id}:end":
+        raise ValueError("event_id must equal start_event_id + ':end'")
     history = tuple(events)
     if any(e.event_id == event_id for e in history):
         raise ValueError("duplicate event_id")
