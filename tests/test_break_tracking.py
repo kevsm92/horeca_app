@@ -65,7 +65,13 @@ def test_naive_timestamp_is_rejected():
         start(occurred_at=datetime(2026, 12, 30, 10))
 
 
-
 def test_end_event_id_must_retain_its_start_reference():
     with pytest.raises(ValueError, match="start_event_id"):
         finish([start()], event_id="unrelated-end-id")
+
+
+def test_out_of_order_history_is_rejected_even_when_break_is_closed():
+    first = start()
+    ended = finish([first])
+    with pytest.raises(ValueError, match="history must be chronological"):
+        start([first, ended], event_id="b2", occurred_at=NOW + timedelta(minutes=5))
