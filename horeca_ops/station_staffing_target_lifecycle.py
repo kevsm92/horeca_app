@@ -34,6 +34,16 @@ class StationTargetApproval:
 
 
 @dataclass(frozen=True)
+class StationTargetRejection:
+    target_set_id: str
+    venue_id: str
+    revision: int
+    rejected_by: str
+    rejected_at: datetime
+    reason: str
+
+
+@dataclass(frozen=True)
 class StationTargetAuditEvent:
     venue_id: str
     target_set_id: str
@@ -67,6 +77,7 @@ class StationTargetLedger:
         self._require_separate_approval = require_separate_approval
         self._revisions: dict[tuple[str, str, int], StationTargetRevision] = {}
         self._approvals: list[StationTargetApproval] = []
+        self._rejections: list[StationTargetRejection] = []
         self._audit: list[StationTargetAuditEvent] = []
         self._lock = RLock()
 
@@ -130,6 +141,9 @@ class StationTargetLedger:
             if any(a.venue_id == venue_id and a.target_set_id == target_set_id and a.revision == revision
                    for a in self._approvals):
                 raise RuntimeError("target revision already approved")
+            if any(r.venue_id == venue_id and r.target_set_id == target_set_id and r.revision == revision
+                   for r in self._rejections):
+                raise RuntimeError("rejected target revision cannot be approved")
             if self._require_separate_approval and draft.author_id == actor_id:
                 raise PermissionError("a different manager must approve this revision")
             previous = [a.effective_from for a in self._approvals
@@ -143,6 +157,38 @@ class StationTargetLedger:
                 venue_id, target_set_id, revision, "approved", actor_id, approved_at,
                 f"effective_from={effective_from.isoformat()}"))
             return approval
+
+    def reject(self, *, principal, target_set_id: str, revision: int, expected_revision: int,
+               rejected_at: datetime, reason: str) -> StationTargetRejection:
+        """Reject an exact draft revision without deleting it or changing prior approvals."""
+        venue_id, actor_id = _manager(principal)
+        if not isinstance(target_set_id, str) or not target_set_id.strip():
+            raise ValueError("target_set_id is required")
+        if type(revision) is not int or revision < 1 or type(expected_revision) is not int:
+            raise ValueError("revision values must be positive integers")
+        if not isinstance(reason, str) or not reason.strip():
+            raise ValueError("rejection reason is required")
+        rejected_at = _instant(rejected_at, "rejected_at")
+        with self._lock:
+            key = (venue_id, target_set_id, revision)
+            if key not in self._revisions:
+                raise LookupError("target draft not found in authenticated venue")
+            latest = max((r.revision for r in self._revisions.values()
+                          if r.venue_id == venue_id and r.target_set_id == target_set_id), default=0)
+            if latest != expected_revision or revision != latest:
+                raise RuntimeError("stale target revision")
+            if any(a.venue_id == venue_id and a.target_set_id == target_set_id and a.revision == revision
+                   for a in self._approvals):
+                raise RuntimeError("approved target revision cannot be rejected")
+            if any(r.venue_id == venue_id and r.target_set_id == target_set_id and r.revision == revision
+                   for r in self._rejections):
+                raise RuntimeError("target revision already rejected")
+            rejection = StationTargetRejection(target_set_id, venue_id, revision, actor_id,
+                                               rejected_at, reason.strip())
+            self._rejections.append(rejection)
+            self._audit.append(StationTargetAuditEvent(
+                venue_id, target_set_id, revision, "rejected", actor_id, rejected_at, reason.strip()))
+            return rejection
 
     def effective_at(self, *, principal, target_set_id: str, at: datetime):
         """Return the immutable revision/approval pair effective at an instant, or None."""
