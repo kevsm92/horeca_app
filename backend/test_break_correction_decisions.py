@@ -1,6 +1,7 @@
 import json
 import sqlite3
 import unittest
+from pathlib import Path
 from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
 
@@ -89,6 +90,43 @@ class BreakCorrectionDecisionTests(unittest.TestCase):
             self.db.execute("UPDATE break_correction_decisions SET note='changed'")
         with self.assertRaisesRegex(sqlite3.IntegrityError, "retained"):
             self.db.execute("DELETE FROM break_correction_decisions")
+
+    def test_versioned_migration_enforces_constraints_and_append_only_history(self):
+        db = sqlite3.connect(":memory:")
+        db.execute("PRAGMA foreign_keys=ON")
+        db.execute("""CREATE TABLE break_correction_requests (
+            venue_id TEXT NOT NULL, request_id TEXT NOT NULL,
+            PRIMARY KEY (venue_id, request_id))""")
+        db.execute("INSERT INTO break_correction_requests VALUES ('venue-a','req-a')")
+        migration = (Path(__file__).parent / "migrations" /
+                     "2026-12-31_break_correction_decisions.sql").read_text()
+        db.executescript(migration)
+
+        valid = ("venue-a", "req-a", 2, "manager-a", "APPROVED",
+                 self.now.isoformat(), "Reviewed evidence", "decision-a", "{}")
+        sql = """INSERT INTO break_correction_decisions
+            (venue_id,request_id,revision,actor_id,action,decided_at,note,event_id,payload)
+            VALUES (?,?,?,?,?,?,?,?,?)"""
+        db.execute(sql, valid)
+        invalid_rows = (
+            ("", "req-a", 3, "manager-a", "APPROVED", self.now.isoformat(), "ok", "e-2", "{}"),
+            ("venue-a", "req-a", 1, "manager-a", "APPROVED", self.now.isoformat(), "ok", "e-3", "{}"),
+            ("venue-a", "req-a", 3, "", "APPROVED", self.now.isoformat(), "ok", "e-4", "{}"),
+            ("venue-a", "req-a", 3, "manager-a", "PENDING", self.now.isoformat(), "ok", "e-5", "{}"),
+            ("venue-a", "req-a", 3, "manager-a", "REJECTED", self.now.isoformat(), " " * 2, "e-6", "{}"),
+            ("venue-a", "req-a", 3, "manager-a", "REJECTED", self.now.isoformat(), "x" * 241, "e-7", "{}"),
+            ("venue-a", "missing", 3, "manager-a", "REJECTED", self.now.isoformat(), "ok", "e-8", "{}"),
+        )
+        for row in invalid_rows:
+            with self.subTest(row=row), self.assertRaises(sqlite3.IntegrityError):
+                db.execute(sql, row)
+        with self.assertRaises(sqlite3.IntegrityError):
+            db.execute(sql, (*valid[:7], "decision-a", "{}"))
+        with self.assertRaisesRegex(sqlite3.IntegrityError, "append-only"):
+            db.execute("UPDATE break_correction_decisions SET note='rewritten'")
+        with self.assertRaisesRegex(sqlite3.IntegrityError, "retained"):
+            db.execute("DELETE FROM break_correction_decisions")
+        db.close()
 
 
 if __name__ == "__main__":
