@@ -42,7 +42,7 @@ class ManagerRecurringAvailabilityTests(unittest.TestCase):
         self.assertEqual(project([foreign, revoked])["preferences"], [])
 
     def test_effective_dates_and_weekday_are_applied(self):
-        ends = dict(PREF, ends_on="2027-01-03")
+        ends = dict(PREF, ends_on="2027-01-10")
         next_week = project([ends], week_start=date(2027, 1, 11))
         self.assertEqual(next_week["preferences"], [])
         sunday = dict(PREF, weekday=6)
