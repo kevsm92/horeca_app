@@ -66,9 +66,9 @@ class BreakCorrectionDecisionTests(unittest.TestCase):
             with self.subTest(principal=principal), self.assertRaises(PermissionError):
                 self.decide(principal=principal)
 
-    def test_foreign_venue_is_not_found(self):
+    def test_foreign_venue_without_explicit_capability_is_denied(self):
         foreign = SimpleNamespace(authenticated=True, role="manager", venue_id="venue-b", actor_id="manager-b")
-        with self.assertRaises(LookupError):
+        with self.assertRaisesRegex(PermissionError, "explicit venue-scoped"):
             self.decide(principal=foreign)
 
     def test_stale_revision_and_second_decision_are_rejected(self):
