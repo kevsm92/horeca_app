@@ -111,3 +111,45 @@ def test_approval_is_single_use_and_audit_is_append_only():
     assert [event.action for event in ledger.audit_history(principal=Principal(), target_set_id="weekly")] == [
         "draft_created", "approved"
     ]
+
+
+def test_rejection_is_audited_and_cannot_be_approved_or_repeated():
+    ledger = StationTargetLedger()
+    draft = ledger.create_draft(principal=Principal(), target_set_id="weekly",
+        station_targets={"kitchen": 2}, station_venue_by_id=STATIONS,
+        expected_revision=0, created_at=NOW, reason="winter service")
+    rejection = ledger.reject(principal=Principal(staff_id="manager-b"),
+        target_set_id="weekly", revision=draft.revision, expected_revision=1,
+        rejected_at=NOW + timedelta(minutes=5), reason="coverage assumptions need revision")
+    assert rejection.rejected_by == "manager-b"
+    assert rejection.reason == "coverage assumptions need revision"
+    with pytest.raises(RuntimeError, match="already rejected"):
+        ledger.reject(principal=Principal(staff_id="manager-c"),
+            target_set_id="weekly", revision=1, expected_revision=1,
+            rejected_at=NOW + timedelta(minutes=6), reason="second review")
+    with pytest.raises(RuntimeError, match="cannot be approved"):
+        ledger.approve(principal=Principal(staff_id="manager-c"), target_set_id="weekly",
+            revision=1, expected_revision=1, effective_from=NOW + timedelta(hours=1),
+            approved_at=NOW + timedelta(hours=1))
+    events = ledger.audit_history(principal=Principal(), target_set_id="weekly")
+    assert [event.action for event in events] == ["draft_created", "rejected"]
+    assert events[-1].actor_id == "manager-b"
+
+
+def test_rejection_requires_manager_reason_and_current_venue_revision():
+    ledger = StationTargetLedger()
+    draft = ledger.create_draft(principal=Principal(), target_set_id="weekly",
+        station_targets={"kitchen": 2}, station_venue_by_id=STATIONS,
+        expected_revision=0, created_at=NOW, reason="initial")
+    with pytest.raises(PermissionError):
+        ledger.reject(principal=Principal(role="employee"), target_set_id="weekly",
+            revision=1, expected_revision=1, rejected_at=NOW, reason="not authorized")
+    with pytest.raises(ValueError, match="reason"):
+        ledger.reject(principal=Principal(staff_id="manager-b"), target_set_id="weekly",
+            revision=1, expected_revision=1, rejected_at=NOW, reason="  ")
+    with pytest.raises(LookupError):
+        ledger.reject(principal=Principal(venue_id="venue-b"), target_set_id="weekly",
+            revision=1, expected_revision=1, rejected_at=NOW, reason="wrong venue")
+    with pytest.raises(RuntimeError, match="stale"):
+        ledger.reject(principal=Principal(staff_id="manager-b"), target_set_id="weekly",
+            revision=draft.revision, expected_revision=0, rejected_at=NOW, reason="stale review")
