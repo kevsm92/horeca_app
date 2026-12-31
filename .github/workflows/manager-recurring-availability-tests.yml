@@ -1,0 +1,33 @@
+name: Manager recurring availability tests
+
+on:
+  push:
+    branches: [develop]
+    paths:
+      - "backend/manager_recurring_availability.py"
+      - "backend/test_manager_recurring_availability.py"
+      - ".github/workflows/manager-recurring-availability-tests.yml"
+  pull_request:
+    branches: [develop]
+    paths:
+      - "backend/manager_recurring_availability.py"
+      - "backend/test_manager_recurring_availability.py"
+      - ".github/workflows/manager-recurring-availability-tests.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  manager-recurring-availability:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run focused workforce domain tests
+        run: python -m unittest -v backend.test_manager_recurring_availability
