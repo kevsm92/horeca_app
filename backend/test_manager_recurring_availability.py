@@ -85,6 +85,25 @@ class ManagerRecurringAvailabilityTests(unittest.TestCase):
         self.assertNotIn("attendance", row)
         self.assertNotIn("shift_id", row)
 
+    def test_pagination_is_stable_and_reports_total_and_continuation(self):
+        rows = [dict(PREF, preference_id=f"pref-{i}", employee_id=f"staff-{i}") for i in range(3)]
+        first = project(rows, limit=2)
+        second = project(rows, limit=2, offset=first["next_offset"])
+        self.assertEqual(first["total_count"], 3)
+        self.assertEqual(first["count"], 2)
+        self.assertTrue(first["has_more"])
+        self.assertEqual(first["next_offset"], 2)
+        self.assertEqual(second["count"], 1)
+        self.assertFalse(second["has_more"])
+        self.assertIsNone(second["next_offset"])
+        self.assertEqual([r["preference_id"] for r in first["preferences"] + second["preferences"]],
+                         ["pref-0", "pref-1", "pref-2"])
+
+    def test_rejects_boolean_negative_and_excessive_offsets(self):
+        for offset in (True, -1, 100001):
+            with self.subTest(offset=offset), self.assertRaises(ValueError):
+                project([PREF], offset=offset)
+
 
 if __name__ == "__main__":
     unittest.main()

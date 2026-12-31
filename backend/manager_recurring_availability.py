@@ -13,7 +13,7 @@ MAX_ROWS = 500
 
 
 def manager_recurring_availability(*, principal, preferences, week_start,
-                                   venue_timezone="Europe/Brussels", limit=MAX_ROWS):
+                                   venue_timezone="Europe/Brussels", limit=MAX_ROWS, offset=0):
     """Return active same-venue preferences applicable to a Monday-based week.
 
     Only employee ID and the time interval needed for roster planning are
@@ -35,6 +35,8 @@ def manager_recurring_availability(*, principal, preferences, week_start,
         raise ValueError("week_start must be a Monday")
     if type(limit) is not int or not 1 <= limit <= MAX_ROWS:
         raise ValueError("limit must be an integer from 1 to 500")
+    if type(offset) is not int or not 0 <= offset <= 100000:
+        raise ValueError("offset must be an integer from 0 to 100000")
     if not isinstance(venue_timezone, str) or not venue_timezone.strip():
         raise ValueError("venue IANA timezone required")
     try:
@@ -92,11 +94,16 @@ def manager_recurring_availability(*, principal, preferences, week_start,
     applicable.sort(key=lambda row: (
         row["date"], row["local_start"], row["employee_id"], row["preference_id"]
     ))
+    page = applicable[offset:offset + limit]
+    has_more = offset + len(page) < len(applicable)
     return {
         "week_start": week_start.isoformat(),
         "timezone": venue_timezone,
-        "preferences": applicable[:limit],
-        "count": min(len(applicable), limit),
+        "preferences": page,
+        "count": len(page),
+        "total_count": len(applicable),
+        "has_more": has_more,
+        "next_offset": offset + len(page) if has_more else None,
         "data_scope": "same_venue_active_recurring_availability_for_roster_planning",
         "semantics": "employee_declared_preference_not_shift_or_attendance",
     }
