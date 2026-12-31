@@ -34,6 +34,7 @@ def _aware(value: datetime) -> None:
 def _open_breaks(events: Iterable[BreakEvent], venue_id: str, staff_id: str) -> dict[str, BreakEvent]:
     opened: dict[str, BreakEvent] = {}
     seen_ids: set[str] = set()
+    last_event_at: datetime | None = None
     for event in events:
         if not isinstance(event, BreakEvent):
             raise ValueError("events must contain BreakEvent values")
@@ -49,6 +50,9 @@ def _open_breaks(events: Iterable[BreakEvent], venue_id: str, staff_id: str) -> 
         seen_ids.add(event.event_id)
         if event.venue_id != venue_id or event.staff_id != staff_id:
             continue
+        if last_event_at is not None and event.occurred_at < last_event_at:
+            raise ValueError("break event history must be chronological")
+        last_event_at = event.occurred_at
         if event.kind == "START":
             if event.event_id in opened:
                 raise ValueError("duplicate break start")
@@ -81,6 +85,9 @@ def start_break_event(*, events: Iterable[BreakEvent], event_id: str,
         raise ValueError("duplicate event_id")
     if _open_breaks(history, server_venue_id, staff_id):
         raise ValueError("staff member already has an open break")
+    matching = [e for e in history if e.venue_id == server_venue_id and e.staff_id == staff_id]
+    if matching and occurred_at < matching[-1].occurred_at:
+        raise ValueError("break event history must be chronological")
     return BreakEvent(event_id, server_venue_id, staff_id, actor_id, "START", occurred_at)
 
 
@@ -106,4 +113,7 @@ def end_break_event(*, events: Iterable[BreakEvent], start_event_id: str,
         raise ValueError("break start is not open for this staff member and venue")
     if occurred_at <= start.occurred_at:
         raise ValueError("break end must follow break start")
+    matching = [e for e in history if e.venue_id == server_venue_id and e.staff_id == staff_id]
+    if matching and occurred_at < matching[-1].occurred_at:
+        raise ValueError("break event history must be chronological")
     return BreakEvent(event_id, server_venue_id, staff_id, actor_id, "END", occurred_at)
