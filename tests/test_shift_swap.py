@@ -3,7 +3,12 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
-from horeca_ops.shift_swap import ShiftSwapRequest, transition_shift_swap, validate_swap_request
+from horeca_ops.shift_swap import (
+    ShiftSwapRequest,
+    transition_shift_swap,
+    validate_shift_swap_venue_scope,
+    validate_swap_request,
+)
 
 T0 = datetime(2026, 12, 28, 12, tzinfo=timezone.utc)
 BASE = ShiftSwapRequest("swap-1", "venue-demo", "shift-1", "staff-a", "staff-b", "REQUESTED", T0, T0)
@@ -71,3 +76,30 @@ def test_rejects_same_staff_and_invalid_scope():
         validate_swap_request(replace(BASE, recipient_staff_id="staff-a"))
     with pytest.raises(ValueError, match="venue_id"):
         validate_swap_request(replace(BASE, venue_id=" "))
+
+
+def test_venue_scope_accepts_only_trusted_same_venue_participants():
+    validate_shift_swap_venue_scope(
+        BASE, shift_venue_id="venue-demo", venue_staff_ids={"staff-a", "staff-b", "staff-c"}
+    )
+
+
+def test_venue_scope_rejects_shift_from_another_venue():
+    with pytest.raises(PermissionError, match="shift does not belong"):
+        validate_shift_swap_venue_scope(
+            BASE, shift_venue_id="venue-other", venue_staff_ids={"staff-a", "staff-b"}
+        )
+
+
+def test_venue_scope_rejects_participant_outside_venue():
+    with pytest.raises(PermissionError, match="both shift-swap participants"):
+        validate_shift_swap_venue_scope(
+            BASE, shift_venue_id="venue-demo", venue_staff_ids={"staff-a"}
+        )
+
+
+def test_venue_scope_rejects_untrusted_membership_input():
+    with pytest.raises(TypeError, match="trusted set"):
+        validate_shift_swap_venue_scope(
+            BASE, shift_venue_id="venue-demo", venue_staff_ids=["staff-a", "staff-b"]
+        )

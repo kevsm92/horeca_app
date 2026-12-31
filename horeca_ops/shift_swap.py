@@ -44,6 +44,29 @@ def validate_swap_request(request: ShiftSwapRequest) -> None:
         raise ValueError("updated_at must not precede created_at")
 
 
+def validate_shift_swap_venue_scope(
+    request: ShiftSwapRequest,
+    *,
+    shift_venue_id: str,
+    venue_staff_ids: set[str] | frozenset[str],
+) -> None:
+    """Fail closed unless the shift and both participants belong to request.venue_id.
+
+    Callers must load shift_venue_id and venue_staff_ids from trusted,
+    venue-scoped persistence in the same transaction as the swap transition.
+    Request fields or client-provided membership lists are not authoritative.
+    """
+    validate_swap_request(request)
+    if not isinstance(shift_venue_id, str) or not shift_venue_id.strip():
+        raise ValueError("shift_venue_id must be a non-empty string")
+    if shift_venue_id != request.venue_id:
+        raise PermissionError("shift does not belong to request venue")
+    if not isinstance(venue_staff_ids, (set, frozenset)):
+        raise TypeError("venue_staff_ids must be a trusted set of staff IDs")
+    if request.requester_staff_id not in venue_staff_ids or request.recipient_staff_id not in venue_staff_ids:
+        raise PermissionError("both shift-swap participants must belong to request venue")
+
+
 def transition_shift_swap(
     request: ShiftSwapRequest,
     *,
