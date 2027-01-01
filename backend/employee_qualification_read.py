@@ -3,7 +3,7 @@
 The caller supplies trusted, venue-filtered domain records. This projection is
 not an evidence store, station-eligibility decision, or HTTP endpoint.
 """
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 _ALLOWED_STATUS = {"verified", "unverified", "suspended", "revoked"}
 
@@ -14,8 +14,8 @@ def _utc(value, field):
     return value.astimezone(timezone.utc)
 
 
-def employee_qualification_read(*, principal, records, as_of, limit=100):
-    """Return bounded own-qualification status without exposing evidence or reviewers."""
+def employee_qualification_read(*, principal, records, as_of, limit=100, renewal_window_days=30):
+    """Return bounded own-qualification status and a non-authoritative renewal reminder."""
     if not getattr(principal, "authenticated", False):
         raise PermissionError("authentication required")
     venue_id = getattr(principal, "venue_id", None)
@@ -26,7 +26,10 @@ def employee_qualification_read(*, principal, records, as_of, limit=100):
         raise PermissionError("trusted employee identity required")
     if type(limit) is not int or not 1 <= limit <= 200:
         raise ValueError("limit must be an integer from 1 to 200")
+    if type(renewal_window_days) is not int or not 0 <= renewal_window_days <= 365:
+        raise ValueError("renewal_window_days must be an integer from 0 to 365")
     now = _utc(as_of, "as_of")
+    renewal_cutoff = now + timedelta(days=renewal_window_days)
 
     own = []
     seen = set()
@@ -53,6 +56,10 @@ def employee_qualification_read(*, principal, records, as_of, limit=100):
             effective_status = "not_yet_valid"
         elif status == "verified" and valid_until is not None and now > valid_until:
             effective_status = "expired"
+        renewal_attention = (
+            status == "verified" and valid_until is not None
+            and now <= valid_until <= renewal_cutoff
+        )
         own.append({
             "record_id": record_id,
             "qualification_code": code,
@@ -60,12 +67,14 @@ def employee_qualification_read(*, principal, records, as_of, limit=100):
             "status": effective_status,
             "valid_from": valid_from.isoformat() if valid_from else None,
             "valid_until": valid_until.isoformat() if valid_until else None,
+            "renewal_attention": renewal_attention,
         })
     own.sort(key=lambda item: (item["qualification_code"], item["version"], item["record_id"]))
     return {
         "qualifications": own[:limit],
         "count": min(len(own), limit),
         "as_of": now.isoformat(),
+        "renewal_window_days": renewal_window_days,
         "data_scope": "own_qualification_status_only",
         "evidence_scope": "status_metadata_only",
     }

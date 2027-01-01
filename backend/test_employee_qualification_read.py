@@ -71,6 +71,26 @@ class EmployeeQualificationReadTests(unittest.TestCase):
         read()
         self.assertEqual(OWN, before)
 
+    def test_renewal_attention_is_inclusive_and_non_authoritative(self):
+        due = {**OWN, "record_id":"due", "valid_until":NOW+timedelta(days=30)}
+        beyond = {**OWN, "record_id":"beyond", "valid_until":NOW+timedelta(days=30, seconds=1)}
+        expired = {**OWN, "record_id":"expired", "valid_until":NOW-timedelta(seconds=1)}
+        rows = read(records=[due, beyond, expired])["qualifications"]
+        flags = {row["record_id"]: row["renewal_attention"] for row in rows}
+        self.assertEqual(flags, {"beyond":False, "due":True, "expired":False})
+        self.assertEqual({row["status"] for row in rows}, {"verified", "expired"})
+
+    def test_renewal_attention_only_applies_to_verified_records(self):
+        rows = [{**OWN, "record_id":s, "status":s, "valid_until":NOW+timedelta(days=1)}
+                for s in ("unverified", "suspended", "revoked")]
+        self.assertFalse(any(row["renewal_attention"] for row in read(records=rows)["qualifications"]))
+
+    def test_renewal_window_is_bounded_and_rejects_bool(self):
+        for value in (-1, 366, True, "30"):
+            with self.assertRaises(ValueError):
+                read(renewal_window_days=value)
+        self.assertFalse(read(renewal_window_days=0)["qualifications"][0]["renewal_attention"])
+
 
 if __name__ == "__main__":
     unittest.main()
