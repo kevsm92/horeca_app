@@ -216,3 +216,42 @@ Do not expose an onboarding endpoint until the Python persistence layer, authent
 
 ### Belgian working-time research guardrail
 The Belgian FPS Employment currently describes general daily/weekly limits and rest/break rules while explicitly noting sectoral and other derogations; horeca-specific application must therefore be checked against the venue's joint committee, applicable collective agreements, work regulations and individual arrangements before an automated validator is enabled. Reference: https://employment.belgium.be/en/themes/international/posting/working-conditions-be-respected-case-posting-belgium/working-time-and and https://werk.belgie.be/nl/themas/arbeidsreglementering/arbeidsduur-en-rusttijden/rusttijden (reviewed 2026-12-29). These sources are design inputs, not a legal determination for any particular employer.
+
+
+## Employee shift visibility and discrepancy workflow (2027-01-01 increment)
+
+**Scope:** define the first employee-facing, read-only view of published shifts plus a safe way to report a roster discrepancy. This is a separate feature slice from availability preferences and shift swaps. It does not create an employee login, HTTP route, punch action, or notification integration.
+
+### Published-shift read model
+- A shift is visible to an employee only when its published roster revision assigns that shift to the employee's active employment episode at the same venue. Draft and unpublished roster changes are never exposed through this read model.
+- Return only the employee's own shifts: opaque shift ID, venue-local date, start/end instants, IANA timezone, role/station display labels, publication revision, publication timestamp, and status. Exclude colleague names, contact details, pay rates, absence information, manager notes and internal staffing rationale.
+- Preserve UTC instants and the venue IANA timezone. Render the local date/time from those values; do not reconstruct an instant from a local clock string. For cross-midnight shifts, retain the actual end instant and show the end date explicitly. DST gaps/overlaps must be represented by unambiguous instants and timezone offsets.
+- A schedule acknowledgement is a receipt that the employee viewed a specific published revision. It is not consent to a contractual change, acceptance of a shift swap, proof of attendance, or waiver of a right to dispute. Acknowledgements are append-only and tied to employee, shift, revision and server timestamp. A later publication creates a new revision that may be acknowledged separately; it never rewrites the earlier receipt.
+- If an employee has no published shifts in the selected range, return an explicit empty state. Do not mix draft shifts into an empty result or infer absence from the lack of a shift.
+
+### Discrepancy report
+- Employee may submit a minimal discrepancy report against one of their own published shift IDs and exact revision: category (wrong time, wrong role/station, duplicate, unavailable, other), optional short explanation, and server timestamp.
+- Submission creates a review item; it does not mutate the roster, cancel the shift, mark the employee absent, or trigger discipline. The manager must resolve it through an authorized, reasoned, auditable decision or a new roster revision.
+- States: OPEN, UNDER_REVIEW, RESOLVED, WITHDRAWN. Resolution records reviewer, timestamp, outcome and reason code. Keep the original report immutable; corrections append a new event.
+- Employees can read their own reports and resolution only. Managers can read reports for their authorized venue. Do not expose other employees' reports or infer health/absence reasons.
+
+### Authorization and integrity gates
+- Derive employee, employment episode and venue from the authenticated server principal. Never accept employee or venue IDs from request payloads as authorization evidence.
+- Require active identity and an effective venue-scoped self-service capability. Offboarded/suspended identities lose access while historical receipts and reports retain provenance under the approved retention schedule.
+- Mutations require CSRF/origin protection, idempotency, rate limits, transactional audit writes and optimistic revision checks. Fail closed if identity, venue, permission or roster revision cannot be verified.
+- Keep this read model separate from HORECA Time: it cannot clock in/out or start/end breaks. Attendance remains sourced only from approved venue-bound kiosk events, never from schedule acknowledgement or scheduled shift status.
+
+### Focused acceptance tests before implementation
+1. Employee A reads only their own published shifts; draft/unpublished shifts are excluded.
+2. Employee A cannot retrieve Employee B's shift or discrepancy by guessing an opaque ID, including across venues.
+3. Empty range returns an explicit empty collection, not an unavailable or absent status.
+4. Cross-midnight and DST transition fixtures preserve exact UTC instants, venue timezone and displayed end date/offset.
+5. Acknowledgement is bound to the exact publication revision; republishing does not rewrite or implicitly acknowledge the new revision.
+6. Replayed acknowledgement/report idempotency keys create one receipt/report and one audit event.
+7. A discrepancy report cannot mutate the shift or create an attendance event; only an authorized manager can resolve it.
+8. Offboarded/suspended employee access is denied without deleting historical provenance.
+9. Payloads exclude colleague details, pay, health/absence data and manager-only notes.
+10. No mobile punch, external notification, payroll action, live employee data or paid dependency is introduced.
+
+### Belgian employment research guardrail (reviewed 2027-01-01)
+The FPS Employment explains that normal working-time limits and derogations depend on the applicable legal and sectoral context; the venue's joint committee, collective agreements, work regulations and individual arrangements must be established before encoding automated roster compliance decisions. The official FPS page describes general limits and sectoral exceptions: https://employment.belgium.be/en/themes/international/posting/working-conditions-be-respected-case-posting-belgium/working-time-and. PC 302 scope and current 2027 index information should be checked against the applicable official/sectoral instruments before wage or roster calculations; the ACV PC 302 2026–2027 index sheet reports a 4.167% indexation effective 2027-01-01, but is not a substitute for determining the employee's applicable classification and wage rules: https://www.hetacv.be/docs/default-source/acv-csc-docsitemap/6000-centrales/6330-acv-voeding-en-diensten---sporta-csc-alimentation-et-services---sporta/6430-sectoren-%28overzicht-met-links%29-secteurs-%28aper%C3%A7u-avec-liens%29/horeca---pc-302/lonen-2026.pdf. No legal conclusion or automatic compliance verdict is made here.
