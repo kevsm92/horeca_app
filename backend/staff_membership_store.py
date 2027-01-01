@@ -39,6 +39,19 @@ CREATE TABLE IF NOT EXISTS staff_membership_events (
 );
 CREATE INDEX IF NOT EXISTS idx_staff_membership_events_scope
     ON staff_membership_events (business_id, venue_id, membership_id, revision);
+CREATE TRIGGER IF NOT EXISTS staff_membership_events_scope_guard
+BEFORE INSERT ON staff_membership_events
+WHEN NOT EXISTS (
+    SELECT 1 FROM staff_venue_memberships m
+    WHERE m.membership_id = NEW.membership_id
+      AND m.business_id = NEW.business_id
+      AND m.venue_id = NEW.venue_id
+      AND m.state = NEW.to_state
+      AND m.revision = NEW.revision
+)
+BEGIN
+    SELECT RAISE(ABORT, 'membership event scope or revision mismatch');
+END;
 CREATE TRIGGER IF NOT EXISTS staff_membership_events_no_update
 BEFORE UPDATE ON staff_membership_events
 BEGIN SELECT RAISE(ABORT, 'membership events are append-only'); END;
