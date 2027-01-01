@@ -38,10 +38,9 @@ def test_duplicate_membership_identity_is_rejected(tmp_path):
     s = store(tmp_path)
     create(s)
     with pytest.raises(MembershipConflict):
-        s.create(membership_id="m-2", business_id="biz-a",
-                 venue_id="venue-a", staff_identity_id="staff-1",
-                 state="pending", occurred_at="2027-01-01T05:00:00+00:00",
-                 actor_id="manager-demo")
+        s.create(membership_id="m-2", business_id="biz-a", venue_id="venue-a",
+                 staff_identity_id="staff-1", state="pending",
+                 occurred_at="2027-01-01T05:00:00+00:00", actor_id="manager-demo")
 
 
 def test_new_membership_cannot_start_ended_or_suspended(tmp_path):
@@ -69,8 +68,9 @@ def test_membership_identifier_cannot_be_read_cross_scope(tmp_path):
 
 
 def test_membership_event_rejects_mismatched_scope_state_or_revision(tmp_path):
-    store = setup_store(tmp_path)
-    with store.connect() as conn:
+    s = store(tmp_path)
+    create(s)
+    with s.connect() as conn:
         invalid_events = [
             ("bad-venue", "biz-a", "venue-b", "pending", 1),
             ("bad-business", "biz-b", "venue-a", "pending", 1),
@@ -78,7 +78,7 @@ def test_membership_event_rejects_mismatched_scope_state_or_revision(tmp_path):
             ("bad-revision", "biz-a", "venue-a", "pending", 2),
         ]
         for event_id, business_id, venue_id, state, revision in invalid_events:
-            with pytest.raises(Exception, match="membership event scope or revision mismatch"):
+            with pytest.raises(sqlite3.IntegrityError, match="membership event scope or revision mismatch"):
                 conn.execute(
                     """INSERT INTO staff_membership_events
                        (event_id,membership_id,business_id,venue_id,from_state,to_state,
@@ -87,16 +87,15 @@ def test_membership_event_rejects_mismatched_scope_state_or_revision(tmp_path):
                     (event_id, "m-1", business_id, venue_id, None, state, revision,
                      "manager-1", "2027-01-01T05:00:00+00:00", "created"),
                 )
-    assert len(store.list_events(business_id="biz-a", venue_id="venue-a", membership_id="m-1")) == 1
+    assert len(s.list_events(business_id="biz-a", venue_id="venue-a", membership_id="m-1")) == 1
 
 
 def test_membership_event_guard_allows_matching_transition_revision(tmp_path):
-    store = setup_store(tmp_path)
-    with store.connect() as conn:
-        conn.execute(
-            """UPDATE staff_venue_memberships SET state='active',revision=2
-               WHERE business_id='biz-a' AND venue_id='venue-a' AND membership_id='m-1'"""
-        )
+    s = store(tmp_path)
+    create(s)
+    with s.connect() as conn:
+        conn.execute("""UPDATE staff_venue_memberships SET state='active',revision=2
+                        WHERE business_id='biz-a' AND venue_id='venue-a' AND membership_id='m-1'""")
         conn.execute(
             """INSERT INTO staff_membership_events
                (event_id,membership_id,business_id,venue_id,from_state,to_state,
@@ -105,5 +104,5 @@ def test_membership_event_guard_allows_matching_transition_revision(tmp_path):
             ("evt-valid", "m-1", "biz-a", "venue-a", "pending", "active", 2,
              "manager-1", "2027-01-01T05:00:00+00:00", None),
         )
-    events = store.list_events(business_id="biz-a", venue_id="venue-a", membership_id="m-1")
+    events = s.list_events(business_id="biz-a", venue_id="venue-a", membership_id="m-1")
     assert [event["revision"] for event in events] == [1, 2]
