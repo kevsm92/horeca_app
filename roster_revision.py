@@ -20,13 +20,13 @@ def validate_roster(shifts: tuple[Shift, ...]) -> None:
         if (shift.starts_at.tzinfo is None or shift.starts_at.utcoffset() is None
                 or shift.ends_at.tzinfo is None or shift.ends_at.utcoffset() is None):
             raise ValueError('timezone-aware timestamps required')
-        if shift.starts_at >= shift.ends_at:
+        if shift.starts_at.astimezone(timezone.utc) >= shift.ends_at.astimezone(timezone.utc):
             raise ValueError('shift must end after it starts')
         by_staff.setdefault(shift.staff_id, []).append(shift)
     for group in by_staff.values():
         ordered = sorted(group, key=lambda s: s.starts_at.astimezone(timezone.utc))
         for previous, current in zip(ordered, ordered[1:]):
-            if previous.ends_at > current.starts_at:
+            if previous.ends_at.astimezone(timezone.utc) > current.starts_at.astimezone(timezone.utc):
                 raise RosterConflict('overlapping shifts for one staff member')
 
 def propose_revision(*, current_revision: int, expected_revision: int,
