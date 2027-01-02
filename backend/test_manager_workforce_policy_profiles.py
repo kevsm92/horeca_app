@@ -112,5 +112,38 @@ class ManagerWorkforcePolicyProfilesTests(unittest.TestCase):
         self.assertEqual(result["reason"], "no_applicable_profile")
 
 
+    def test_resolver_requires_explicit_read_capability_before_store_access(self):
+        spy = Mock()
+        service = ManagerWorkforcePolicyProfiles(spy, clock=lambda: self.now)
+        manager_without_read = TrustedWorkforceActor(
+            "manager-a", "business-a", "venue-a", True, True,
+            frozenset({"workforce_policy.manage", "workforce_policy.approve"}),
+        )
+        with self.assertRaises(PermissionError):
+            service.resolve_for_shift(
+                actor=manager_without_read, policy_id="horeca-worktime",
+                worker_category="employee", shift_date=date(2027, 1, 2),
+            )
+        spy.list_versions.assert_not_called()
+
+    def test_resolver_isolates_profiles_by_trusted_venue(self):
+        self.create()
+        self.service.approve_draft(
+            actor=self.manager, policy_id="horeca-worktime", version=1,
+            expected_status="draft", expected_version=1, idempotency_key="resolve-venue-a",
+        )
+        other_venue = TrustedWorkforceActor(
+            "manager-b", "business-a", "venue-b", True, True,
+            frozenset({"workforce_policy.read"}),
+        )
+        result = self.service.resolve_for_shift(
+            actor=other_venue, policy_id="horeca-worktime",
+            worker_category="employee", shift_date=date(2027, 1, 2),
+        )
+        self.assertEqual(result["status"], "needs_qualified_review")
+        self.assertEqual(result["reason"], "no_applicable_profile")
+        self.assertIsNone(result["policy_id"])
+
+
 if __name__ == "__main__":
     unittest.main()
