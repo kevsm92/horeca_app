@@ -105,3 +105,26 @@ def test_approved_profile_rejects_late_category_or_source_additions(store):
             db.execute("INSERT INTO workforce_policy_category VALUES ('horeca-worktime',1,'contractor')")
         with pytest.raises(sqlite3.IntegrityError, match="only be added to drafts"):
             db.execute("INSERT INTO workforce_policy_source VALUES ('horeca-worktime',1,'new-source')")
+
+
+def test_list_versions_returns_newest_first_and_includes_review_state(store):
+    create(store, version=1)
+    create(store, version=2, effective_from="2027-02-01")
+    store.approve(business_id="biz-a", venue_id="venue-a", policy_id="horeca-worktime",
+        version=1, reviewer_id="reviewer-fictional", approved_at_utc="2027-01-02T02:00:00Z", event_id="approval-1")
+    profiles = store.list_versions(business_id="biz-a", venue_id="venue-a", policy_id="horeca-worktime")
+    assert [profile["version"] for profile in profiles] == [2, 1]
+    assert [profile["status"] for profile in profiles] == ["draft", "approved"]
+    assert profiles[0]["worker_categories"] == ["employee", "student"]
+    assert profiles[1]["source_ids"] == ["JC-302-CBA-2027", "WORK-REG-REV-4"]
+
+
+def test_list_versions_is_scoped_to_exact_business_and_venue(store):
+    create(store)
+    assert store.list_versions(business_id="biz-a", venue_id="venue-b", policy_id="horeca-worktime") == []
+    assert store.list_versions(business_id="biz-b", venue_id="venue-a", policy_id="horeca-worktime") == []
+
+
+def test_list_versions_rejects_missing_scope(store):
+    with pytest.raises(ValueError):
+        store.list_versions(business_id="biz-a", venue_id=" ", policy_id="horeca-worktime")
