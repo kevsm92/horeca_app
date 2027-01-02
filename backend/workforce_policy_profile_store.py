@@ -150,3 +150,37 @@ class WorkforcePolicyProfileStore:
         result["worker_categories"] = [x[0] for x in categories]
         result["source_ids"] = [x[0] for x in sources]
         return result
+
+    def list_versions(self, *, business_id: str, venue_id: str,
+                      policy_id: str) -> list[dict]:
+        """List every version for one exact tenant and policy identifier.
+
+        Drafts are included for manager workflow callers; this method does not
+        authorize callers. The service boundary must authorize and derive both
+        tenant identifiers from trusted membership state before calling it.
+        """
+        business_id = self._text(business_id, "business_id")
+        venue_id = self._text(venue_id, "venue_id")
+        policy_id = self._text(policy_id, "policy_id")
+        with self.connect() as conn:
+            rows = conn.execute("""SELECT policy_id, version FROM workforce_policy_profile
+                WHERE business_id=? AND venue_id=? AND policy_id=?
+                ORDER BY version DESC""", (business_id, venue_id, policy_id)).fetchall()
+            profiles = []
+            for row in rows:
+                version = row["version"]
+                profile = dict(conn.execute("""SELECT policy_id,version,business_id,venue_id,
+                    effective_from,effective_until,status,reviewer_id,approved_at_utc
+                    FROM workforce_policy_profile WHERE business_id=? AND venue_id=?
+                    AND policy_id=? AND version=?""",
+                    (business_id, venue_id, policy_id, version)).fetchone())
+                profile["worker_categories"] = [item[0] for item in conn.execute(
+                    """SELECT worker_category FROM workforce_policy_category
+                    WHERE policy_id=? AND version=? ORDER BY worker_category""",
+                    (policy_id, version)).fetchall()]
+                profile["source_ids"] = [item[0] for item in conn.execute(
+                    """SELECT source_id FROM workforce_policy_source
+                    WHERE policy_id=? AND version=? ORDER BY source_id""",
+                    (policy_id, version)).fetchall()]
+                profiles.append(profile)
+        return profiles
