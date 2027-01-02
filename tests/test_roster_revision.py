@@ -1,5 +1,6 @@
 import unittest
 from datetime import datetime, timedelta, timezone
+from zoneinfo import ZoneInfo
 from roster_revision import Shift, RosterConflict, propose_revision
 
 BASE = datetime(2026, 11, 30, 9, tzinfo=timezone.utc)
@@ -57,6 +58,21 @@ class CrossTimezoneOverlapTests(unittest.TestCase):
             Shift('fictional-1', datetime(2026, 12, 23, 12, tzinfo=plus_one), datetime(2026, 12, 23, 13, tzinfo=plus_one), 'kitchen'),
         )
         self.validate(shifts)
+
+    def test_valid_shift_crossing_dst_fall_back_is_accepted(self):
+        brussels = ZoneInfo('Europe/Brussels')
+        valid = Shift('fictional-1', datetime(2026, 10, 25, 2, 30, tzinfo=brussels, fold=0),
+                      datetime(2026, 10, 25, 2, 15, tzinfo=brussels, fold=1), 'bar')
+        self.assertEqual(self.validate((valid,)), 1)
+
+    def test_dst_fall_back_overlap_uses_absolute_instants(self):
+        brussels = ZoneInfo('Europe/Brussels')
+        first = Shift('fictional-1', datetime(2026, 10, 25, 2, 30, tzinfo=brussels, fold=0),
+                      datetime(2026, 10, 25, 2, 15, tzinfo=brussels, fold=1), 'bar')
+        second = Shift('fictional-1', datetime(2026, 10, 25, 2, 45, tzinfo=brussels, fold=0),
+                       datetime(2026, 10, 25, 3, 15, tzinfo=brussels), 'kitchen')
+        with self.assertRaises(RosterConflict):
+            self.validate((first, second))
 
 if __name__ == '__main__':
     unittest.main()
