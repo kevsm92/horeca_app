@@ -57,7 +57,12 @@ Do not infer a worker's applicable regime from job title, venue name, nationalit
 6. No policy assessment writes employee penalties, pay deductions or disciplinary outcomes.
 7. Cross-venue policy reads and writes fail closed under the existing venue RBAC boundary.
 
-## Status and next dependency
+## Implementation update — 2027-01-02
 
-This is a documentation-only architecture milestone. No legal rule engine, policy database, API, compliance calculation or payroll export is implemented by this document. The next implementation slice should add a minimal versioned policy-profile schema and fail-closed resolver with synthetic fixtures, then add focused tests before any calculation is exposed.
+The first pure-Python resolution slice is now implemented in `backend/workforce_policy_resolution.py`. It selects only one explicitly approved, effective-dated profile matching the exact business, venue and worker category. It returns the policy version and source identifiers, and returns `needs_qualified_review` for missing, unapproved, unproven or overlapping profiles. It does not evaluate statutory limits or calculate pay.
 
+Focused synthetic tests are in `backend/test_workforce_policy_resolution.py` (9 tests). Local command `python -m unittest -v` passed all 9 tests. The GitHub Actions Python workflow for commit `d48ac59973d99f552a5a91ed66a3c414d9fc3716` failed during repository-wide pytest collection with 67 pre-existing import/collection errors across other test modules; the new focused test module was not listed among collection errors. Do not treat the repository CI gate as passed.
+
+## Next dependency
+
+Add a minimal versioned policy-profile persistence schema with venue/business composite constraints and immutable approval provenance. Then integrate the resolver with a trusted manager-authorized service that derives tenant scope from authenticated server state. No HTTP endpoint, legal compliance calculation, payroll export, automatic shift rejection, employee penalty or pay deduction is enabled by this slice.
