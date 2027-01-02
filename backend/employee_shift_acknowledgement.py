@@ -42,6 +42,7 @@ def acknowledge_shift(*, shift, principal, acknowledgement_id, event_id,
     occurred_at = acknowledged_at.astimezone(timezone.utc).isoformat()
     acknowledgement = {
         "acknowledgement_id": acknowledgement_id,
+        "event_id": event_id,
         "venue_id": venue_id,
         "staff_id": staff_id,
         "shift_id": shift["id"],
