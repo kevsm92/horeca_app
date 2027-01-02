@@ -7,16 +7,16 @@ const scheduleSource = () => readFileSync(fileURLToPath(new URL('../src/WeeklySc
 
 test('Today navigation uses the refreshed current date and announces it accessibly',()=>{
   const source=scheduleSource();
-  assert.match(source,/aria-label=\{\`Go to today \\(\$\{today\}\)\`\}/);
-  assert.match(source,/onClick=\{\(\)=>chooseDate\(today\)\}/);
+  assert.ok(source.includes('aria-label={`Go to today (${today})`}'));
+  assert.ok(source.includes('onClick={()=>chooseDate(today)}'));
 });
 
 test('weekly grid weekday headings expose and implement keyboard navigation without leaving the grid',()=>{
   const source=scheduleSource();
-  assert.match(source,/id="roster-grid-keyboard-help"/);
-  assert.match(source,/Focus a weekday heading, then use Left or Right Arrow to move between days, or Home and End for the first and last day/);
-  assert.match(source,/aria-keyshortcuts="ArrowLeft ArrowRight Home End"/);
-  assert.match(source,/agendaDayForKey\(days,d\.key,event\.key\)/);
-  assert.match(source,/gridDayRefs\.current\[target\]\?\.focus\(\)/);
-  assert.match(source,/onClick=\{\(\)=>\{chooseDate\(d\.key\);setView\("agenda"\);\}\}/);
+  assert.ok(source.includes('id="roster-grid-keyboard-help"'));
+  assert.ok(source.includes('Focus a weekday heading, then use Left or Right Arrow to move between days, or Home and End for the first and last day'));
+  assert.ok(source.includes('aria-keyshortcuts="ArrowLeft ArrowRight Home End"'));
+  assert.ok(source.includes('agendaDayForKey(days,d.key,event.key)'));
+  assert.ok(source.includes('gridDayRefs.current[target]?.focus()'));
+  assert.ok(source.includes('onClick={()=>{chooseDate(d.key);setView("agenda");}}'));
 });
