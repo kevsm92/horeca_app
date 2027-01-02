@@ -1,0 +1,5 @@
+# 2026-12-31 — Manager recurring-availability projection pagination
+
+Adds deterministic offset pagination to the existing same-venue manager planning projection. Existing callers retain first-page behavior. `limit` remains 1–500; `offset` is an integer 0–100000, with booleans rejected. Results are sorted before slicing; response fields are page `preferences`, page `count`, `total_count`, `has_more`, and nullable `next_offset`. Venue scope, manager authentication, capability checks, effective-date filtering and data minimization remain unchanged.
+
+Pagination is deterministic for the supplied collection, not a database snapshot across concurrent mutations. A future storage adapter must bind reads to a stable revision/snapshot or keyset cursor before HTTP exposure. No route is added. Tests cover two-page ordering/count/continuation and invalid offsets. This GitHub-only environment has no executable checkout; CI must pass before release verification. Synthetic-only, no paid dependency or public endpoint.
